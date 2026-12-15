@@ -3,7 +3,6 @@ import { SceneComponent } from '../core/SceneComponent.ts';
 import {
   AVENUES,
   BROADWAY,
-  BROADWAY_CENTRELINE,
   CORE_ROAD_EXTENT,
   CROSS_STREETS,
   broadwayXAtZ,
@@ -139,30 +138,56 @@ export class StreetNetwork extends SceneComponent {
     this.group.add(ribbon(southPoints, BROADWAY.roadwayWidth, ASPHALT, 0.04));
     this.group.add(ribbon(northPoints, BROADWAY.roadwayWidth, ASPHALT, 0.04));
 
-    // Pedestrian plazas: 42nd–45th (Broadway east of 7th) and
-    // 45th–47th (Broadway west of 7th). 7th Ave roadway edge is the
-    // plaza boundary on the avenue side.
+    // Pedestrian plazas: 42nd-45th (Broadway east of 7th) and
+    // 45th-47th (Broadway west of 7th), clipped to the cross-street
+    // curbs so plaza surface never covers a roadway (it previously ran
+    // to the 42nd/47th centrelines, laying a raised sheet over the
+    // north half of W 42nd St). 7th Ave roadway edge is the plaza
+    // boundary on the avenue side.
     const seventhHalfRoad = AVENUES.find((a) => a.label === '7th')!.roadwayWidth / 2;
+    const curbZ = (number: number, side: -1 | 1): number => {
+      const street = CROSS_STREETS.find((s) => s.number === number)!;
+      return street.z + (side * street.roadwayWidth) / 2;
+    };
     const plazaSouth: Vec2[] = [
-      { x: seventhHalfRoad, z: 0 },
-      { x: broadwayXAtZ(0) + BROADWAY.roadwayWidth / 2, z: 0 },
+      { x: seventhHalfRoad, z: curbZ(42, -1) },
+      {
+        x: broadwayXAtZ(curbZ(42, -1)) + BROADWAY.roadwayWidth / 2,
+        z: curbZ(42, -1),
+      },
       { x: broadwayXAtZ(-85.5) + BROADWAY.roadwayWidth / 2, z: -85.5 },
       { x: broadwayXAtZ(-164.9) + BROADWAY.roadwayWidth / 2, z: -164.9 },
-      { x: seventhHalfRoad, z: -244.6 },
+      { x: seventhHalfRoad, z: curbZ(45, 1) },
     ];
     const plazaNorth: Vec2[] = [
-      { x: -seventhHalfRoad, z: -244.6 },
+      { x: -seventhHalfRoad, z: curbZ(45, -1) },
       { x: broadwayXAtZ(-324.5) - BROADWAY.roadwayWidth / 2, z: -324.5 },
-      { x: broadwayXAtZ(-403.4) - BROADWAY.roadwayWidth / 2, z: -403.4 },
-      { x: -seventhHalfRoad, z: -403.4 },
+      {
+        x: broadwayXAtZ(curbZ(47, 1)) - BROADWAY.roadwayWidth / 2,
+        z: curbZ(47, 1),
+      },
+      { x: -seventhHalfRoad, z: curbZ(47, 1) },
     ];
     this.group.add(flatPolygon(plazaSouth, PLAZA, 0.16));
     this.group.add(flatPolygon(plazaNorth, PLAZA, 0.16));
-    // Broadway's own roadway bed through the bowtie is pedestrian too.
-    const bowtiePoints = BROADWAY_CENTRELINE.filter(
-      (p) => p.z <= 0 && p.z >= -403.4,
-    );
-    this.group.add(ribbon(bowtiePoints, BROADWAY.roadwayWidth, PLAZA, 0.16));
+    // Broadway's own roadway bed through the bowtie is pedestrian too,
+    // drawn per block between cross-street curbs so intersections stay
+    // asphalt/crosswalk rather than raised plaza sheet.
+    for (let number = 42; number < 47; number++) {
+      const zSouth = curbZ(number, -1);
+      const zNorth = curbZ(number + 1, 1);
+      this.group.add(
+        ribbon(
+          [
+            { x: broadwayXAtZ(zSouth), z: zSouth },
+            { x: broadwayXAtZ(zNorth), z: zNorth },
+          ],
+          BROADWAY.roadwayWidth,
+          PLAZA,
+          0.16,
+        ),
+      );
+    }
 
     this.#crosswalks();
     this.#laneDashes();
