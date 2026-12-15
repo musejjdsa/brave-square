@@ -9,12 +9,13 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && node scripts/export-editor-scene.ts && vite build",
     "build:preview": "tsc --noEmit && vite build --config vite.preview.config.ts && node scripts/rename-preview.ts",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.ts",
-    "data:buildings": "node scripts/fetch-building-data.ts"
+    "data:buildings": "node scripts/fetch-building-data.ts",
+    "export:scene": "node scripts/export-editor-scene.ts"
   },
   "dependencies": {
     "three": "^0.187.0"
