@@ -1,0 +1,190 @@
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import {
+  ALL_BUILDINGS,
+  CORE_BUILDINGS,
+  GAP_FILLER_BUILDINGS,
+  OUTSIDE_BUILDINGS,
+} from '../src/buildings/registry.ts';
+import { CollisionWorld } from '../src/city/CollisionWorld.ts';
+import {
+  AVENUES,
+  CORE_BOUNDS,
+  SPAWN,
+  broadwayXAtZ,
+} from '../src/city/grid.ts';
+import {
+  footprintArea,
+  footprintCentroid,
+  pointInFootprint,
+} from '../src/core/geometry.ts';
+
+const byBin = (bin: string) => ALL_BUILDINGS.find((r) => r.bin === bin);
+
+test('registry counts are in the expected range', () => {
+  assert.ok(CORE_BUILDINGS.length >= 150, `core ${CORE_BUILDINGS.length}`);
+  assert.ok(OUTSIDE_BUILDINGS.length >= 450, `outside ${OUTSIDE_BUILDINGS.length}`);
+  assert.equal(GAP_FILLER_BUILDINGS.length, 23);
+  assert.equal(
+    ALL_BUILDINGS.length,
+    CORE_BUILDINGS.length + OUTSIDE_BUILDINGS.length + GAP_FILLER_BUILDINGS.length,
+  );
+});
+
+test('every record is valid: footprint, height, identity, documentation fields', () => {
+  const ids = new Set<string>();
+  for (const record of ALL_BUILDINGS) {
+    assert.ok(!ids.has(record.id), `duplicate id ${record.id}`);
+    ids.add(record.id);
+    assert.ok(record.heightM > 0, `${record.id} height`);
+    assert.ok(record.footprint.length >= 1, `${record.id} footprint parts`);
+    const recomputed = footprintArea(record.footprint);
+    assert.ok(recomputed > 0, `${record.id} area`);
+    assert.ok(
+      Math.abs(recomputed - record.footprintAreaM2) < Math.max(2, recomputed * 0.02),
+      `${record.id} area ${recomputed} vs declared ${record.footprintAreaM2}`,
+    );
+    for (const polygon of record.footprint) {
+      assert.ok(polygon.outer.length >= 3, `${record.id} ring size`);
+      for (const [x, z] of polygon.outer) {
+        assert.ok(Number.isFinite(x) && Number.isFinite(z), `${record.id} finite`);
+      }
+    }
+    assert.ok(Array.isArray(record.tenants));
+    assert.ok(Array.isArray(record.formerTenants));
+    assert.ok(record.notes.length >= 1, `${record.id} notes`);
+    assert.ok(record.block.length > 0, `${record.id} block`);
+    if (record.source === 'nyc-open-data') {
+      assert.ok(record.bin, `${record.id} BIN`);
+      assert.ok(record.address.length > 0, `${record.id} address`);
+    }
+  }
+});
+
+test('core centroids lie inside the core bounds and off avenue centrelines', () => {
+  for (const record of CORE_BUILDINGS) {
+    const centroid = footprintCentroid(record.footprint);
+    assert.ok(centroid.x >= CORE_BOUNDS.west && centroid.x <= CORE_BOUNDS.east);
+    assert.ok(centroid.z >= CORE_BOUNDS.north && centroid.z <= CORE_BOUNDS.south);
+    for (const avenue of AVENUES.filter((a) =>
+      ['8th', '7th', '6th'].includes(a.label),
+    )) {
+      // Small plaza structures (e.g. BIN 1090889 between 43rd-44th) really
+      // do sit in the Broadway/7th Ave bowtie; large buildings must not.
+      if (record.footprintAreaM2 > 200) {
+        assert.ok(
+          Math.abs(centroid.x - avenue.x) > avenue.rowWidth / 2 - 2,
+          `${record.id} centroid sits in ${avenue.label} Ave corridor`,
+        );
+      }
+    }
+  }
+});
+
+test('grid dimensions and Broadway diagonal', () => {
+  assert.ok(Math.abs(CORE_BOUNDS.east - CORE_BOUNDS.west - 548.2) < 1);
+  assert.ok(Math.abs(CORE_BOUNDS.south - CORE_BOUNDS.north - 567.4) < 1);
+  // Broadway is east of 7th Ave at 44th, crosses it near 45th, west by 46th.
+  assert.ok(broadwayXAtZ(-164.9) > 10);
+  assert.ok(Math.abs(broadwayXAtZ(-244.6)) < 6);
+  assert.ok(broadwayXAtZ(-324.5) < -15);
+});
+
+test('landmark roof heights are sane', () => {
+  const oneTimesSquare = byBin('1022581'); // 1475 Broadway
+  assert.ok(oneTimesSquare && oneTimesSquare.heightM > 90 && oneTimesSquare.heightM < 120);
+  const fourTimesSquare = byBin('1085682'); // 1472 Broadway
+  assert.ok(fourTimesSquare && fourTimesSquare.heightM > 200);
+  const morganStanley = byBin('1076193'); // 1585 Broadway
+  assert.ok(morganStanley && morganStanley.heightM > 185 && morganStanley.heightM < 220);
+  const marriott = byBin('1024727'); // 1535 Broadway
+  assert.ok(marriott && marriott.heightM > 160 && marriott.heightM < 190);
+});
+
+test('every street exit is sealed by a gap-filler or a real building', () => {
+  const fillerIds = new Set(GAP_FILLER_BUILDINGS.map((r) => r.id));
+  const expected: string[] = [];
+  for (const label of ['8th', '7th', '6th']) {
+    expected.push(`gap-${label}-ave-north-of-48th`, `gap-${label}-ave-south-of-41st`);
+  }
+  for (let n = 41; n <= 48; n++) {
+    const suffix = n === 41 ? 'st' : n === 42 ? 'nd' : n === 43 ? 'rd' : 'th';
+    expected.push(`gap-w${n}${suffix}-west-of-8th`, `gap-w${n}${suffix}-east-of-6th`);
+  }
+  expected.push('gap-broadway-north-of-48th', 'gap-broadway-south-of-41st');
+  assert.equal(expected.length, 24);
+  for (const id of expected) {
+    if (id === 'gap-w41st-west-of-8th') {
+      // The Port Authority Bus Terminal footprint already spans this
+      // corridor, so no fictional filler is placed there.
+      const pabt = byBin('1083268');
+      assert.ok(pabt, 'Port Authority footprint present');
+      assert.ok(
+        pointInFootprint(-301, 84.5, pabt.footprint),
+        'PABT footprint seals W 41st west of 8th Ave',
+      );
+      assert.ok(!fillerIds.has(id));
+    } else {
+      assert.ok(fillerIds.has(id), `missing filler ${id}`);
+    }
+  }
+  for (const filler of GAP_FILLER_BUILDINGS) {
+    assert.equal(filler.source, 'fictional-gap-filler');
+    assert.equal(filler.tenants.length, 0);
+    assert.ok(filler.notes.some((note) => note.includes('FICTIONAL')));
+  }
+});
+
+test('spawn is clear and 7th Ave is walkable north to the 48th St wall', () => {
+  const collision = new CollisionWorld(ALL_BUILDINGS);
+  assert.ok(!collision.collides(SPAWN.x, SPAWN.z, 0.35), 'spawn inside a building');
+  let { x, z } = { x: SPAWN.x, z: SPAWN.z };
+  for (let i = 0; i < 4000 && z > collision.bounds.minZ + 1; i++) {
+    const next = collision.move(x, z, 0, -0.25, 0.35);
+    if (next.z === z) break;
+    x = next.x;
+    z = next.z;
+  }
+  assert.ok(z < -450, `walked north only to z=${z}`);
+  // Boundary walls stop the player at the outer building lines.
+  assert.ok(collision.collides(collision.bounds.minX - 1, -200, 0.35));
+  assert.ok(collision.collides(collision.bounds.maxX + 1, -200, 0.35));
+  assert.ok(collision.collides(0, collision.bounds.maxZ + 1, 0.35));
+});
+
+test('building files carry detailed documentation and split-ready grouping', () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+  const dirs = ['core', 'outside', 'gap-fillers'];
+  let ownFiles = 0;
+  let groupedFiles = 0;
+  for (const dir of dirs) {
+    for (const file of readdirSync(join(root, 'src', 'buildings', dir))) {
+      const text = readFileSync(join(root, 'src', 'buildings', dir, file), 'utf8');
+      assert.ok(text.includes('Tenants'), `${dir}/${file} tenant documentation`);
+      assert.ok(text.includes('Roof height:'), `${dir}/${file} height documentation`);
+      if (text.includes('export const buildings')) {
+        groupedFiles++;
+        assert.ok(
+          text.includes('distinct properties'),
+          `${dir}/${file} grouped header index`,
+        );
+        const indexCount = Number(
+          text.match(/declares (\d+) distinct properties/)?.[1] ?? 0,
+        );
+        const tenantBlocks = text.match(/Tenants/g)?.length ?? 0;
+        assert.ok(
+          tenantBlocks >= indexCount,
+          `${dir}/${file}: ${tenantBlocks} record comments for ${indexCount} properties`,
+        );
+      } else {
+        ownFiles++;
+        assert.ok(text.includes('export const building'), `${dir}/${file} own export`);
+      }
+    }
+  }
+  assert.ok(ownFiles > 100, `own files ${ownFiles}`);
+  assert.ok(groupedFiles > 20, `grouped files ${groupedFiles}`);
+});
