@@ -123,28 +123,28 @@ export class StreetNetwork extends SceneComponent {
     );
 
     for (const avenue of coreAvenues) {
-      this.group.add(
-        rect(
+      const road = rect(
           avenue.x,
           (northZ + southZ) / 2,
           avenue.roadwayWidth,
           southZ - northZ,
           ASPHALT,
           0.02,
-        ),
-      );
+        );
+      road.name = `road-${avenue.label}-ave`;
+      this.group.add(road);
     }
     for (const street of coreStreets) {
-      this.group.add(
-        rect(
+      const road = rect(
           (westX + eastX) / 2,
           street.z,
           eastX - westX,
           street.roadwayWidth,
           ASPHALT,
           0.03,
-        ),
-      );
+        );
+      road.name = `road-w${street.number}th-st`;
+      this.group.add(road);
     }
 
     // Broadway asphalt outside the pedestrian bowtie, clipped at the
