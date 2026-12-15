@@ -11,7 +11,9 @@ Every building inside the grid is modelled from its real footprint and roof
 height. Accurate buildings continue one block beyond the grid on every side.
 Because the grid is closed, the avenues terminate at 41st/48th and the cross
 streets terminate at 6th/8th — fictional **gap-filler** buildings seal those
-exits so you cannot walk out of the square. Beyond the accurate ring, a
+exits so you cannot walk out of the square. There are no roads beyond the
+closed grid: edge intersections are T-shaped (L-shaped at the corners), and
+the accurate outside-ring buildings sit on plain ground beyond them. Beyond the accurate ring, a
 deterministic procedural city fills the horizon and gets less detailed with
 distance.
 
