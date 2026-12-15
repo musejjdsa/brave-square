@@ -11,6 +11,7 @@ import type { Vec2 } from './grid.ts';
 
 const ASPHALT = new THREE.MeshLambertMaterial({ color: 0x3a3d40 });
 const PLAZA = new THREE.MeshLambertMaterial({ color: 0xc9b8a3 });
+const PAVING = new THREE.MeshLambertMaterial({ color: 0xb9bcb6 });
 const MARKING = new THREE.MeshBasicMaterial({
   color: 0xf2f2ea,
   transparent: true,
@@ -247,11 +248,11 @@ export class StreetNetwork extends SceneComponent {
             chamferBroadwayCorners([
               { x: seventhHalfRoad, z: zSouth },
             {
-              x: broadwayXAtZ(zSouth) + BROADWAY.roadwayWidth / 2,
+              x: broadwayXAtZ(zSouth) - BROADWAY.roadwayWidth / 2,
               z: zSouth,
             },
             {
-              x: broadwayXAtZ(zNorth) + BROADWAY.roadwayWidth / 2,
+              x: broadwayXAtZ(zNorth) - BROADWAY.roadwayWidth / 2,
               z: zNorth,
             },
               { x: seventhHalfRoad, z: zNorth },
@@ -272,11 +273,11 @@ export class StreetNetwork extends SceneComponent {
           chamferBroadwayCorners([
             { x: -seventhHalfRoad, z: zSouth },
             {
-              x: broadwayXAtZ(zSouth) - BROADWAY.roadwayWidth / 2,
+              x: broadwayXAtZ(zSouth) + BROADWAY.roadwayWidth / 2,
               z: zSouth,
             },
             {
-              x: broadwayXAtZ(zNorth) - BROADWAY.roadwayWidth / 2,
+              x: broadwayXAtZ(zNorth) + BROADWAY.roadwayWidth / 2,
               z: zNorth,
             },
             { x: -seventhHalfRoad, z: zNorth },
@@ -299,9 +300,9 @@ export class StreetNetwork extends SceneComponent {
             { x: broadwayXAtZ(zNorth), z: zNorth },
           ],
           BROADWAY.roadwayWidth,
-          PLAZA,
-          0.16,
-          0.16,
+          PAVING,
+          0.15,
+          0.15,
         ),
       );
     }
