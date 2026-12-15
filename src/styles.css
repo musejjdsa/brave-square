@@ -72,4 +72,28 @@ body {
     font-weight: 700;
     pointer-events: auto;
   }
+
+  & .touch-fly,
+  & .touch-up,
+  & .touch-down {
+    position: absolute;
+    right: 26px;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.55);
+    background: rgba(12, 16, 22, 0.4);
+    color: #fff;
+    font-weight: 700;
+    pointer-events: auto;
+
+    &.active {
+      background: rgba(255, 196, 77, 0.75);
+      color: #14202e;
+    }
+  }
+
+  & .touch-fly { bottom: 228px; }
+  & .touch-up { bottom: 306px; }
+  & .touch-down { right: 102px; bottom: 228px; }
 }
