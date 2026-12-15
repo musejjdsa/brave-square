@@ -104,6 +104,7 @@ export class Ground extends SceneComponent {
     const outsideGeometry = new THREE.ShapeGeometry(outerShape);
     outsideGeometry.rotateX(-Math.PI / 2);
     const outside = new THREE.Mesh(outsideGeometry, sidewalkMaterial);
+    outside.name = 'ground-outside-grid';
     // 2 mm below slab tops: outside-ring slabs overlap this plane,
     // and coplanar surfaces z-fight (sidewalk flicker at grid edges).
     outside.position.y = CURB_HEIGHT - 0.002;
@@ -117,6 +118,7 @@ export class Ground extends SceneComponent {
       ),
       new THREE.MeshLambertMaterial({ color: 0x8f948e }),
     );
+    base.name = 'ground-core-base';
     base.rotation.x = -Math.PI / 2;
     base.position.set(
       (CORE_ROAD_EXTENT.westX + CORE_ROAD_EXTENT.eastX) / 2,
