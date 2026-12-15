@@ -1,8 +1,7 @@
 // INTERIM registry for early GitHub Pages progress builds.
-// Imports only the core buildings published so far (landmarks + large
-// core towers/theatres/hotels, most recognizable first). Replaced by
-// the generated full registry as remaining building batches land.
-// Regenerate full version: npm run data:buildings
+// Imports all core buildings published so far (most recognizable first);
+// outside-ring and gap-filler batches replace this with the generated
+// full registry. Regenerate full version: npm run data:buildings
 
 import type { BuildingRecord } from './types.ts';
 import { building as import0 } from './core/one-times-square-bin-1022581.ts';
@@ -53,8 +52,62 @@ import { building as import44 } from './core/hotel-edison-bin-1076192.ts';
 import { building as import45 } from './core/paramount-hotel-bin-1024737.ts';
 import { building as import46 } from './core/eltinge-theatre-bin-1024669.ts';
 import { building as import47 } from './core/660-8-avenue-bin-1087142.ts';
+import { building as import48 } from './core/times-square-hotel-bin-1024703.ts';
+import { building as import49 } from './core/best-western-president-hotel-bin-1024764.ts';
+import { building as import50 } from './core/saint-james-hotel-bin-1022641.ts';
+import { building as import51 } from './core/woodstock-hotel-bin-1022613.ts';
+import { building as import52 } from './core/new-amsterdam-theatre-bin-1024660.ts';
+import { building as import53 } from './core/701-7-avenue-bin-1083718.ts';
+import { building as import54 } from './core/portland-sq-hotel-bin-1022669.ts';
+import { building as import55 } from './core/night-hotel-bin-1022632.ts';
+import { building as import56 } from './core/143-west-46-street-bin-1022665.ts';
+import { building as import57 } from './core/hampshire-hotel-suites-bin-1022676.ts';
+import { building as import58 } from './core/comfort-inn-midtown-bin-1022666.ts';
+import { building as import59 } from './core/lyceum-theatre-bin-1022633.ts';
+import { building as import60 } from './core/114-west-46-street-bin-1069583.ts';
+import { building as import61 } from './core/lyric-theatre-bin-1085736.ts';
+import { building as import62 } from './core/todd-haimes-theatre-bin-1087882.ts';
+import { building as import63 } from './core/lunt-fontanne-theatre-bin-1024739.ts';
+import { building as import64 } from './core/casablanca-hotel-bin-1022611.ts';
+import { building as import65 } from './core/lyric-theatre-second-footprint-part-bin-1024691.ts';
+import { building as import66 } from './core/hudson-theatre-bin-1076172.ts';
+import { building as import67 } from './core/majestic-theatre-bin-1024712.ts';
+import { building as import68 } from './core/st-james-theatre-bin-1024709.ts';
+import { building as import69 } from './core/richard-rodgers-theatre-bin-1024728.ts';
+import { building as import70 } from './core/ethel-barrymore-theatre-bin-1024755.ts';
+import { building as import71 } from './core/sam-s-shubert-theatre-bin-1080842.ts';
+import { building as import72 } from './core/broadhurst-theatre-bin-1024713.ts';
+import { building as import73 } from './core/big-apple-hostel-bin-1022639.ts';
+import { building as import74 } from './core/longacre-theatre-bin-1024762.ts';
+import { building as import75 } from './core/new-victory-theatre-bin-1024685.ts';
+import { building as import76 } from './core/cort-theatre-bin-1022679.ts';
+import { building as import77 } from './core/booth-theatre-bin-1080841.ts';
+import { building as import78 } from './core/john-golden-theatre-bin-1024717.ts';
+import { building as import79 } from './core/bernard-b-jacobs-theatre-bin-1024716.ts';
+import { building as import80 } from './core/samuel-j-friedman-theatre-bin-1024753.ts';
+import { building as import81 } from './core/gerald-schoenfeld-theatre-bin-1024715.ts';
+import { building as import82 } from './core/lena-horne-theatre-bin-1024747.ts';
+import { building as import83 } from './core/music-box-theatre-bin-1024726.ts';
+import { building as import84 } from './core/imperial-theatre-bin-1024725.ts';
+import { building as import85 } from './core/belasco-theatre-bin-1022630.ts';
+import { building as import86 } from './core/1514-broadway-bin-1022624.ts';
+import { building as import87 } from './core/times-square-theatre-bin-1024684.ts';
+import { building as import88 } from './core/hayes-theater-bin-1024708.ts';
+import { buildings as import89 } from './core/block-w44-45-7th-6thave.ts';
+import { buildings as import90 } from './core/block-w45-46-7th-6thave.ts';
+import { buildings as import91 } from './core/block-w46-47-7th-6thave.ts';
+import { buildings as import92 } from './core/block-w42-43-8th-7thave.ts';
+import { buildings as import93 } from './core/block-w43-44-7th-6thave.ts';
+import { buildings as import94 } from './core/block-w43-44-8th-7thave.ts';
+import { buildings as import95 } from './core/block-w46-47-8th-7thave.ts';
+import { buildings as import96 } from './core/block-w41-42-8th-7thave.ts';
+import { buildings as import97 } from './core/block-w47-48-8th-7thave.ts';
+import { buildings as import98 } from './core/block-w47-48-7th-6thave.ts';
+import { buildings as import99 } from './core/block-w41-42-7th-6thave.ts';
+import { buildings as import100 } from './core/block-w45-46-8th-7thave.ts';
+import { buildings as import101 } from './core/block-w42-43-7th-6thave.ts';
 
-/** Core buildings published so far, most recognizable first. */
+/** All core buildings, most recognizable first. */
 export const CORE_BUILDINGS: readonly BuildingRecord[] = [
   import0,
   import1,
@@ -104,6 +157,60 @@ export const CORE_BUILDINGS: readonly BuildingRecord[] = [
   import45,
   import46,
   import47,
+  import48,
+  import49,
+  import50,
+  import51,
+  import52,
+  import53,
+  import54,
+  import55,
+  import56,
+  import57,
+  import58,
+  import59,
+  import60,
+  import61,
+  import62,
+  import63,
+  import64,
+  import65,
+  import66,
+  import67,
+  import68,
+  import69,
+  import70,
+  import71,
+  import72,
+  import73,
+  import74,
+  import75,
+  import76,
+  import77,
+  import78,
+  import79,
+  import80,
+  import81,
+  import82,
+  import83,
+  import84,
+  import85,
+  import86,
+  import87,
+  import88,
+  ...import89,
+  ...import90,
+  ...import91,
+  ...import92,
+  ...import93,
+  ...import94,
+  ...import95,
+  ...import96,
+  ...import97,
+  ...import98,
+  ...import99,
+  ...import100,
+  ...import101,
 ];
 
 /** Outside-ring buildings: not yet published in this progress build. */
