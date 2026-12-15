@@ -50,3 +50,8 @@ Images in this folder (sources: New York YIMBY 2025-12 / 2022-06, AIA NY 2026-04
 - Ball: geodesic crystal, thick central pole, grated steel roof
   platform with railings, diagonal support braces, catwalks.
 - Facade glass is near-black in overcast light, very dark mullions.
+
+## Reference imagery
+Modelling agent: look up current images of One Times Square from
+multiple angles (south, north, west, east, aerial, street level)
+before modelling. Do not commit reference images or source URLs.
