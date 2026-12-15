@@ -1,4 +1,8 @@
-import { distanceToFootprint, footprintBBox } from '../core/geometry.ts';
+import {
+  distanceToFootprint,
+  footprintBBox,
+  pointInFootprint,
+} from '../core/geometry.ts';
 import type { BBox } from '../core/geometry.ts';
 import { AVENUES, CROSS_STREETS } from './grid.ts';
 import type { BuildingRecord } from '../buildings/types.ts';
@@ -45,8 +49,47 @@ export class CollisionWorld {
     };
   }
 
-  /** True if a circle of `radius` at (x, z) intersects any building/wall. */
-  collides(x: number, z: number, radius: number): boolean {
+  /**
+   * Height of the surface directly below (x, z): the tallest building
+   * roof whose footprint contains the point, or 0 for street/sidewalk/
+   * plaza ground. This is what a falling player lands on.
+   */
+  surfaceHeightAt(x: number, z: number): number {
+    let height = 0;
+    const cellX = Math.floor(x / this.#cellSize);
+    const cellZ = Math.floor(z / this.#cellSize);
+    const seen = new Set<string>();
+    for (let cx = cellX - 1; cx <= cellX + 1; cx++) {
+      for (let cz = cellZ - 1; cz <= cellZ + 1; cz++) {
+        for (const collider of this.#hash.get(`${cx},${cz}`) ?? []) {
+          if (seen.has(collider.record.id)) continue;
+          seen.add(collider.record.id);
+          const { bbox, record } = collider;
+          if (
+            record.heightM <= height ||
+            x < bbox.minX ||
+            x > bbox.maxX ||
+            z < bbox.minZ ||
+            z > bbox.maxZ
+          ) {
+            continue;
+          }
+          if (pointInFootprint(x, z, record.footprint)) {
+            height = record.heightM;
+          }
+        }
+      }
+    }
+    return height;
+  }
+
+  /**
+   * True if a circle of `radius` at (x, z) intersects any building/wall.
+   * Height-aware: with `feetY` at roof level, buildings at or below the
+   * feet (plus a small step-up) do not block, so the player can walk or
+   * fly over lower roofs and is only stopped by taller facades.
+   */
+  collides(x: number, z: number, radius: number, feetY = 0): boolean {
     if (
       x < this.bounds.minX + radius ||
       x > this.bounds.maxX - radius ||
@@ -64,6 +107,7 @@ export class CollisionWorld {
           if (seen.has(collider.record.id)) continue;
           seen.add(collider.record.id);
           const { bbox } = collider;
+          if (collider.record.heightM <= feetY + 0.55) continue;
           if (
             x < bbox.minX - radius || x > bbox.maxX + radius ||
             z < bbox.minZ - radius || z > bbox.maxZ + radius
@@ -89,11 +133,12 @@ export class CollisionWorld {
     dx: number,
     dz: number,
     radius: number,
+    feetY = 0,
   ): { x: number; z: number } {
     let nextX = x;
     let nextZ = z;
-    if (!this.collides(x + dx, z, radius)) nextX = x + dx;
-    if (!this.collides(nextX, z + dz, radius)) nextZ = z + dz;
+    if (!this.collides(x + dx, z, radius, feetY)) nextX = x + dx;
+    if (!this.collides(nextX, z + dz, radius, feetY)) nextZ = z + dz;
     return { x: nextX, z: nextZ };
   }
 }
