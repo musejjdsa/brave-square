@@ -53,12 +53,14 @@ export class ExtrudedBuilding extends SceneComponent {
       geometry.rotateX(-Math.PI / 2);
       const mesh = new THREE.Mesh(geometry, materialsFor(record.color));
       mesh.name = record.id;
+      mesh.name = record.id;
       this.group.add(mesh);
       if (options.edges) {
         const edges = new THREE.LineSegments(
           new THREE.EdgesGeometry(geometry, 25),
           edgeMaterial,
         );
+        edges.name = `${record.id}-edges`;
         this.group.add(edges);
       }
     }

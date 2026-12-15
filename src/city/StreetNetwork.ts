@@ -302,7 +302,7 @@ export class StreetNetwork extends SceneComponent {
         }
       }
     }
-    const geometry = new THREE.PlaneGeometry(1.1, 3.2);
+    const geometry = new THREE.PlaneGeometry(1.1, 3.2); // crosswalk stripes
     geometry.rotateX(-Math.PI / 2);
     const instanced = new THREE.InstancedMesh(geometry, MARKING, transforms.length);
     const matrix = new THREE.Matrix4();
@@ -317,6 +317,7 @@ export class StreetNetwork extends SceneComponent {
       );
       instanced.setMatrixAt(i, matrix);
     });
+    instanced.name = 'crosswalks';
     this.group.add(instanced);
   }
 
@@ -350,6 +351,7 @@ export class StreetNetwork extends SceneComponent {
       matrix.makeTranslation(p.x, 0.05, p.z);
       instanced.setMatrixAt(i, matrix);
     });
+    instanced.name = 'lane-dashes';
     this.group.add(instanced);
   }
 }

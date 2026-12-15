@@ -112,6 +112,7 @@ export class ProceduralCity extends SceneComponent {
     });
     instanced.instanceMatrix.needsUpdate = true;
     if (instanced.instanceColor) instanced.instanceColor.needsUpdate = true;
+    instanced.name = 'generated-backdrop';
     this.group.add(instanced);
     this.instanceCount = lots.length;
   }
