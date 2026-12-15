@@ -174,6 +174,19 @@ export const RING_BOUNDS = {
   south: streetZ(40),
 } as const;
 
+/**
+ * Roadway extent of the closed grid. There are no roads beyond it:
+ * avenues run only between the far curbs of W 41st/W 48th St, cross
+ * streets only between the far curbs of 8th/6th Ave, so every edge
+ * intersection is T-shaped (L-shaped at the corners).
+ */
+export const CORE_ROAD_EXTENT = {
+  northZ: streetZ(48) - CROSS_STREETS.find((s) => s.number === 48)!.roadwayWidth / 2,
+  southZ: streetZ(41) + CROSS_STREETS.find((s) => s.number === 41)!.roadwayWidth / 2,
+  westX: avenueX('8th') - AVENUES.find((a) => a.label === '8th')!.roadwayWidth / 2,
+  eastX: avenueX('6th') + AVENUES.find((a) => a.label === '6th')!.roadwayWidth / 2,
+} as const;
+
 /** Player spawn: 7th Ave just south of 42nd, looking grid-north up 7th. */
 export const SPAWN: { x: number; z: number; headingDeg: number } = {
   x: -4,

@@ -4,8 +4,8 @@ import {
   AVENUES,
   BROADWAY,
   BROADWAY_CENTRELINE,
+  CORE_ROAD_EXTENT,
   CROSS_STREETS,
-  RING_BOUNDS,
   broadwayXAtZ,
 } from './grid.ts';
 import type { Vec2 } from './grid.ts';
@@ -86,29 +86,35 @@ const rect = (
 export class StreetNetwork extends SceneComponent {
   constructor() {
     super('streets');
-    const extentNorth = RING_BOUNDS.north - 120;
-    const extentSouth = RING_BOUNDS.south + 120;
-    const extentWest = RING_BOUNDS.west - 120;
-    const extentEast = RING_BOUNDS.east + 120;
+    // No roads beyond the closed grid: avenues/cross streets are clipped
+    // to CORE_ROAD_EXTENT so edge intersections are T-shaped (L-shaped at
+    // the corners), terminating at the gap-filler facades.
+    const { northZ, southZ, westX, eastX } = CORE_ROAD_EXTENT;
+    const coreAvenues = AVENUES.filter((a) =>
+      ['8th', '7th', '6th'].includes(a.label),
+    );
+    const coreStreets = CROSS_STREETS.filter(
+      (s) => s.number >= 41 && s.number <= 48,
+    );
 
-    for (const avenue of AVENUES) {
+    for (const avenue of coreAvenues) {
       this.group.add(
         rect(
           avenue.x,
-          (extentNorth + extentSouth) / 2,
+          (northZ + southZ) / 2,
           avenue.roadwayWidth,
-          extentSouth - extentNorth,
+          southZ - northZ,
           ASPHALT,
           0.06,
         ),
       );
     }
-    for (const street of CROSS_STREETS) {
+    for (const street of coreStreets) {
       this.group.add(
         rect(
-          (extentWest + extentEast) / 2,
+          (westX + eastX) / 2,
           street.z,
-          extentEast - extentWest,
+          eastX - westX,
           street.roadwayWidth,
           ASPHALT,
           0.09,
@@ -116,9 +122,19 @@ export class StreetNetwork extends SceneComponent {
       );
     }
 
-    // Broadway asphalt outside the pedestrian bowtie.
-    const southPoints = BROADWAY_CENTRELINE.filter((p) => p.z >= -10);
-    const northPoints = BROADWAY_CENTRELINE.filter((p) => p.z <= -390);
+    // Broadway asphalt outside the pedestrian bowtie, clipped at the
+    // far curbs of W 41st (south) and W 48th (north). End centres are
+    // pulled back so the ribbon's end corners stay inside the T.
+    const endPullback = (BROADWAY.roadwayWidth / 2) * 0.24;
+    const southPoints: Vec2[] = [
+      { x: broadwayXAtZ(southZ - endPullback), z: southZ - endPullback },
+      { x: broadwayXAtZ(0), z: 0 },
+    ];
+    const northPoints: Vec2[] = [
+      { x: broadwayXAtZ(-403.4), z: -403.4 },
+      { x: broadwayXAtZ(-482.9), z: -482.9 },
+      { x: broadwayXAtZ(northZ + endPullback), z: northZ + endPullback },
+    ];
     this.group.add(ribbon(southPoints, BROADWAY.roadwayWidth, ASPHALT, 0.12));
     this.group.add(ribbon(northPoints, BROADWAY.roadwayWidth, ASPHALT, 0.12));
 
@@ -148,7 +164,7 @@ export class StreetNetwork extends SceneComponent {
     this.group.add(ribbon(bowtiePoints, BROADWAY.roadwayWidth, PLAZA, 0.15));
 
     this.#crosswalks();
-    this.#laneDashes(extentNorth, extentSouth);
+    this.#laneDashes();
   }
 
   /** Simple zebra crosswalks at core avenue/street intersections. */
@@ -158,8 +174,11 @@ export class StreetNetwork extends SceneComponent {
     const coreStreets = CROSS_STREETS.filter((s) => s.number >= 41 && s.number <= 48);
     for (const avenue of coreAvenues) {
       for (const street of coreStreets) {
-        // Crossings over the avenue (north and south legs).
+        // Crossings over the avenue (north and south legs); no leg
+        // beyond the closed grid (south of 41st / north of 48th).
         for (const leg of [-1, 1]) {
+          if (street.number === 41 && leg === 1) continue;
+          if (street.number === 48 && leg === -1) continue;
           const z = street.z + leg * (street.roadwayWidth / 2 + 2.2);
           const stripes = Math.floor(avenue.roadwayWidth / 2.4);
           for (let i = 0; i < stripes; i++) {
@@ -170,8 +189,11 @@ export class StreetNetwork extends SceneComponent {
             });
           }
         }
-        // Crossings over the cross street (east and west legs).
+        // Crossings over the cross street (east and west legs); no leg
+        // beyond the closed grid (west of 8th / east of 6th).
         for (const leg of [-1, 1]) {
+          if (avenue.label === '8th' && leg === -1) continue;
+          if (avenue.label === '6th' && leg === 1) continue;
           const x = avenue.x + leg * (avenue.roadwayWidth / 2 + 2.2);
           const stripes = Math.floor(street.roadwayWidth / 2.4);
           for (let i = 0; i < stripes; i++) {
@@ -203,10 +225,24 @@ export class StreetNetwork extends SceneComponent {
   }
 
   /** Centre-line dashes on the avenues. */
-  #laneDashes(extentNorth: number, extentSouth: number): void {
+  #laneDashes(): void {
     const positions: Vec2[] = [];
-    for (const avenue of AVENUES) {
-      for (let z = extentNorth + 4; z < extentSouth; z += 9) {
+    const { northZ, southZ } = CORE_ROAD_EXTENT;
+    for (const avenue of AVENUES.filter((a) =>
+      ['8th', '7th', '6th'].includes(a.label),
+    )) {
+      for (let z = northZ + 4; z < southZ; z += 9) {
+        // No dashes through cross-street intersections.
+        if (
+          CROSS_STREETS.some(
+            (s) =>
+              s.number >= 41 &&
+              s.number <= 48 &&
+              Math.abs(z - s.z) < s.rowWidth / 2,
+          )
+        ) {
+          continue;
+        }
         positions.push({ x: avenue.x, z });
       }
     }
