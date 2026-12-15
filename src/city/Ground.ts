@@ -86,8 +86,9 @@ export class Ground extends SceneComponent {
       color: 0xb9bcb6,
     });
 
-    // Outside the closed grid: sidewalk-height plane with a hole where
-    // the grid's roadways/slabs are.
+    // Outside the closed grid: sidewalk-height prism (0.15 m tall,
+    // like the block slabs) with a hole where the grid's
+    // roadways/slabs are.
     const outerShape = new THREE.Shape([
       new THREE.Vector2(ringWest, -ringSouth),
       new THREE.Vector2(ringEast, -ringSouth),
@@ -101,13 +102,16 @@ export class Ground extends SceneComponent {
       new THREE.Vector2(CORE_ROAD_EXTENT.eastX, -CORE_ROAD_EXTENT.southZ),
     ]);
     outerShape.holes.push(hole);
-    const outsideGeometry = new THREE.ShapeGeometry(outerShape);
+    const outsideGeometry = new THREE.ExtrudeGeometry(outerShape, {
+      depth: CURB_HEIGHT,
+      bevelEnabled: false,
+    });
     outsideGeometry.rotateX(-Math.PI / 2);
     const outside = new THREE.Mesh(outsideGeometry, sidewalkMaterial);
     outside.name = 'ground-outside-grid';
-    // 2 mm below slab tops: outside-ring slabs overlap this plane,
-    // and coplanar surfaces z-fight (sidewalk flicker at grid edges).
-    outside.position.y = CURB_HEIGHT - 0.002;
+    // Top 2 mm below slab tops so the seam at the grid edge cannot
+    // z-fight; the prism still stands a full curb height tall.
+    outside.position.y = -0.002;
     this.group.add(outside);
 
     // Inside the grid: roadway-datum base under the asphalt.
