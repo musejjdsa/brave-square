@@ -72,6 +72,12 @@ const rect = (
 };
 
 /**
+ * Ground layer heights (metres) are spaced 0.03+ apart — sidewalk plane 0,
+ * block slabs 0.03, avenue asphalt 0.06, cross-street asphalt 0.09,
+ * Broadway asphalt 0.12, bowtie ribbon 0.15, plazas 0.18, lane dashes
+ * 0.21, crosswalks 0.24 — so overlapping flat surfaces do not z-fight
+ * when viewed from fly/overview altitude.
+ *
  * Roads and pedestrian plazas. Avenues/cross streets are ribbons at their
  * measured centrelines and CSCL roadway widths. Broadway is asphalt south
  * of 42nd and north of 47th; between 42nd–47th it is the pedestrian bowtie
@@ -93,7 +99,7 @@ export class StreetNetwork extends SceneComponent {
           avenue.roadwayWidth,
           extentSouth - extentNorth,
           ASPHALT,
-          0.02,
+          0.06,
         ),
       );
     }
@@ -105,7 +111,7 @@ export class StreetNetwork extends SceneComponent {
           extentEast - extentWest,
           street.roadwayWidth,
           ASPHALT,
-          0.025,
+          0.09,
         ),
       );
     }
@@ -113,8 +119,8 @@ export class StreetNetwork extends SceneComponent {
     // Broadway asphalt outside the pedestrian bowtie.
     const southPoints = BROADWAY_CENTRELINE.filter((p) => p.z >= -10);
     const northPoints = BROADWAY_CENTRELINE.filter((p) => p.z <= -390);
-    this.group.add(ribbon(southPoints, BROADWAY.roadwayWidth, ASPHALT, 0.03));
-    this.group.add(ribbon(northPoints, BROADWAY.roadwayWidth, ASPHALT, 0.03));
+    this.group.add(ribbon(southPoints, BROADWAY.roadwayWidth, ASPHALT, 0.12));
+    this.group.add(ribbon(northPoints, BROADWAY.roadwayWidth, ASPHALT, 0.12));
 
     // Pedestrian plazas: 42nd–45th (Broadway east of 7th) and
     // 45th–47th (Broadway west of 7th). 7th Ave roadway edge is the
@@ -133,13 +139,13 @@ export class StreetNetwork extends SceneComponent {
       { x: broadwayXAtZ(-403.4) - BROADWAY.roadwayWidth / 2, z: -403.4 },
       { x: -seventhHalfRoad, z: -403.4 },
     ];
-    this.group.add(flatPolygon(plazaSouth, PLAZA, 0.035));
-    this.group.add(flatPolygon(plazaNorth, PLAZA, 0.035));
+    this.group.add(flatPolygon(plazaSouth, PLAZA, 0.18));
+    this.group.add(flatPolygon(plazaNorth, PLAZA, 0.18));
     // Broadway's own roadway bed through the bowtie is pedestrian too.
     const bowtiePoints = BROADWAY_CENTRELINE.filter(
       (p) => p.z <= 0 && p.z >= -403.4,
     );
-    this.group.add(ribbon(bowtiePoints, BROADWAY.roadwayWidth, PLAZA, 0.033));
+    this.group.add(ribbon(bowtiePoints, BROADWAY.roadwayWidth, PLAZA, 0.15));
 
     this.#crosswalks();
     this.#laneDashes(extentNorth, extentSouth);
@@ -187,7 +193,7 @@ export class StreetNetwork extends SceneComponent {
     transforms.forEach((t, i) => {
       quaternion.setFromAxisAngle(up, t.rotation);
       matrix.compose(
-        new THREE.Vector3(t.x, 0.045, t.z),
+        new THREE.Vector3(t.x, 0.24, t.z),
         quaternion,
         new THREE.Vector3(1, 1, 1),
       );
@@ -209,7 +215,7 @@ export class StreetNetwork extends SceneComponent {
     const instanced = new THREE.InstancedMesh(geometry, MARKING, positions.length);
     const matrix = new THREE.Matrix4();
     positions.forEach((p, i) => {
-      matrix.makeTranslation(p.x, 0.04, p.z);
+      matrix.makeTranslation(p.x, 0.21, p.z);
       instanced.setMatrixAt(i, matrix);
     });
     this.group.add(instanced);

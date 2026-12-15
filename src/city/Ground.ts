@@ -44,10 +44,10 @@ export class Ground extends SceneComponent {
         const north = streets[j]!.z + streets[j]!.rowWidth / 2;
         const south = streets[j + 1]!.z - streets[j + 1]!.rowWidth / 2;
         const slab = new THREE.Mesh(
-          new THREE.BoxGeometry(east - west, 0.12, south - north),
+          new THREE.BoxGeometry(east - west, 0.06, south - north),
           slabMaterial,
         );
-        slab.position.set((west + east) / 2, 0.06, (north + south) / 2);
+        slab.position.set((west + east) / 2, 0, (north + south) / 2);
         this.group.add(slab);
       }
     }

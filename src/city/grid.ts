@@ -195,9 +195,14 @@ export const locationLabel = (x: number, z: number): string => {
     Math.abs(nearestStreet.z - z) < 16
       ? `& ${nearestStreet.name}`
       : (() => {
-          const sorted = [...CROSS_STREETS].sort((a, b) => b.z - a.z);
-          const south = sorted.find((s) => s.z >= z);
-          const north = [...sorted].reverse().find((s) => s.z <= z);
+          // Bounding streets: nearest street south (larger z) and north
+          // (smaller z) of the player.
+          const south = CROSS_STREETS.filter((s) => s.z >= z).sort(
+            (a, b) => a.z - b.z,
+          )[0];
+          const north = CROSS_STREETS.filter((s) => s.z <= z).sort(
+            (a, b) => b.z - a.z,
+          )[0];
           return south && north && south !== north
             ? `, ${north.name}–${south.name.replace('W ', '')}`
             : `near ${nearestStreet.name}`;
