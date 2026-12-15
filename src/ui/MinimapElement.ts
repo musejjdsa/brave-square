@@ -41,14 +41,17 @@ export class MinimapElement extends HTMLElement {
           background: #d7dbd5;
         }
       </style>
-      <canvas width="232" height="252"></canvas>
+      <canvas width="232" height="160"></canvas>
     `;
     this.#canvas = shadow.querySelector('canvas')!;
     this.#context = this.#canvas.getContext('2d')!;
-    const pad = 46;
+    const pad = 30;
     const width = RING_BOUNDS.east - RING_BOUNDS.west + pad * 2;
     const depth = RING_BOUNDS.south - RING_BOUNDS.north + pad * 2;
-    this.#scale = Math.min(this.#canvas.width / width, this.#canvas.height / depth);
+    // Canvas height follows the map's aspect ratio (the ring is much
+    // wider than deep) so there is no unused whitespace band.
+    this.#scale = this.#canvas.width / width;
+    this.#canvas.height = Math.ceil(depth * this.#scale);
     this.#originX = RING_BOUNDS.west - pad;
     this.#originZ = RING_BOUNDS.north - pad;
   }
