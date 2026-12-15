@@ -38,6 +38,7 @@ export class BraveSquareApp {
   #mode: 'walk' | 'overview' = 'walk';
   #started = false;
   #hudTimer = 0;
+  #layers = new Map<string, { group: THREE.Group; label: string }>();
   #namedCore = CORE_BUILDINGS.filter((r) => r.name).map((record) => ({
     record,
     centroid: footprintCentroid(record.footprint),
@@ -75,12 +76,18 @@ export class BraveSquareApp {
 
     new Ground().addTo(this.#scene);
     new StreetNetwork().addTo(this.#scene);
-    new BuildingLayer('core-buildings', CORE_BUILDINGS, true).addTo(this.#scene);
-    new BuildingLayer('outside-buildings', OUTSIDE_BUILDINGS, false).addTo(this.#scene);
-    new BuildingLayer('gap-filler-buildings', GAP_FILLER_BUILDINGS, true).addTo(
-      this.#scene,
-    );
-    new ProceduralCity().addTo(this.#scene);
+    // Building-type layers, toggleable with keys 1-4 (see keydown).
+    const layers: [string, string, { group: THREE.Group }][] = [
+      ['core', 'Core', new BuildingLayer('core-buildings', CORE_BUILDINGS, true)],
+      ['outside', 'Outside', new BuildingLayer('outside-buildings', OUTSIDE_BUILDINGS, false)],
+      ['filler', 'Filler', new BuildingLayer('gap-filler-buildings', GAP_FILLER_BUILDINGS, true)],
+      ['generated', 'Generated', new ProceduralCity()],
+    ];
+    for (const [key, label, layer] of layers) {
+      layer.group.name = key;
+      this.#scene.add(layer.group);
+      this.#layers.set(key, { group: layer.group, label });
+    }
 
     this.#collision = new CollisionWorld(ALL_BUILDINGS);
     this.#player = new FirstPersonController(this.#renderer.domElement);
@@ -131,6 +138,9 @@ export class BraveSquareApp {
         if (visible && document.pointerLockElement) {
           document.exitPointerLock();
         }
+      } else if (['Digit1', 'Digit2', 'Digit3', 'Digit4'].includes(event.code) && !event.repeat) {
+        const keys = ['core', 'outside', 'filler', 'generated'];
+        this.#toggleLayer(keys[Number(event.code.slice(-1)) - 1]!);
       } else if (event.code === 'KeyR') {
         this.#player.reset();
         this.#hud.setMode('walk');
@@ -155,6 +165,11 @@ export class BraveSquareApp {
    */
   #applyUrlView(): void {
     const params = new URLSearchParams(window.location.search);
+    for (const key of (params.get('hide') ?? '').split(',')) {
+      const layer = this.#layers.get(key.trim());
+      if (layer) layer.group.visible = false;
+    }
+    this.#hud.setLayerState(this.#layerState());
     if (!params.has('x') && !params.has('z')) return;
     const num = (key: string, fallback: number): number => {
       const value = Number(params.get(key));
@@ -172,6 +187,20 @@ export class BraveSquareApp {
     }
     this.#started = true;
     this.#hud.showOverlay(false);
+  }
+
+  /** Keys 1-4: show/hide a building-type layer (visual only). */
+  #toggleLayer(key: string): void {
+    const layer = this.#layers.get(key);
+    if (!layer) return;
+    layer.group.visible = !layer.group.visible;
+    this.#hud.setLayerState(this.#layerState());
+  }
+
+  #layerState(): string {
+    return [...this.#layers.values()]
+      .map((layer) => `${layer.label}: ${layer.group.visible ? 'on' : 'off'}`)
+      .join(' · ');
   }
 
   #start(): void {
