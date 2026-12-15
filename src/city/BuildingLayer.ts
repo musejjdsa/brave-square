@@ -2,10 +2,12 @@ import { SceneComponent } from '../core/SceneComponent.ts';
 import { ExtrudedBuilding } from './ExtrudedBuilding.ts';
 import { GapFillerBuilding } from './GapFillerBuilding.ts';
 import { OneTimesSquare } from './refined/OneTimesSquare.ts';
+import { ParamountBuilding } from './refined/ParamountBuilding.ts';
 
 /** Refined buildings by record id (docs/building-refinement.md). */
 const REFINED: Record<string, typeof ExtrudedBuilding> = {
   'bin-1022581': OneTimesSquare,
+  'bin-1024706': ParamountBuilding,
 };
 
 export const createBuilding = (
