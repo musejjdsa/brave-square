@@ -351,3 +351,19 @@ test('location label names the bounding cross streets', async () => {
   assert.equal(locationLabel(-17.54, -386.75), '7th Ave , W 47th St–46th St');
   assert.equal(locationLabel(-4, 14), '7th Ave & W 42nd St');
 });
+
+test('roads stop at the closed grid (T-shaped edge intersections)', async () => {
+  const { CORE_ROAD_EXTENT, AVENUES, CROSS_STREETS } = await import(
+    '../src/city/grid.ts'
+  );
+  const eighth = AVENUES.find((a) => a.label === '8th')!;
+  const sixth = AVENUES.find((a) => a.label === '6th')!;
+  const st41 = CROSS_STREETS.find((s) => s.number === 41)!;
+  const st48 = CROSS_STREETS.find((s) => s.number === 48)!;
+  // Avenue roadways end at the far curbs of 41st/48th; cross-street
+  // roadways end at the far curbs of 8th/6th. Nothing beyond.
+  assert.ok(Math.abs(CORE_ROAD_EXTENT.southZ - (st41.z + st41.roadwayWidth / 2)) < 1e-9);
+  assert.ok(Math.abs(CORE_ROAD_EXTENT.northZ - (st48.z - st48.roadwayWidth / 2)) < 1e-9);
+  assert.ok(Math.abs(CORE_ROAD_EXTENT.westX - (eighth.x - eighth.roadwayWidth / 2)) < 1e-9);
+  assert.ok(Math.abs(CORE_ROAD_EXTENT.eastX - (sixth.x + sixth.roadwayWidth / 2)) < 1e-9);
+});
