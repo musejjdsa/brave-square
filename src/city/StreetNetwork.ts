@@ -137,6 +137,24 @@ export class StreetNetwork extends SceneComponent {
     ];
     this.group.add(ribbon(southPoints, BROADWAY.roadwayWidth, ASPHALT, 0.04));
     this.group.add(ribbon(northPoints, BROADWAY.roadwayWidth, ASPHALT, 0.04));
+    // Continuous asphalt bed under the whole Broadway strip: fills the
+    // diagonal cut through cross-street intersections (where the plaza
+    // segments stop at the curbs and the block slabs are clipped away),
+    // so no bare base-plane patch shows in the roadway. The bowtie
+    // plaza surface (0.16) covers it between intersections.
+    this.group.add(
+      ribbon(
+        [
+          { x: broadwayXAtZ(southZ - endPullback), z: southZ - endPullback },
+          { x: broadwayXAtZ(0), z: 0 },
+          { x: broadwayXAtZ(-403.4), z: -403.4 },
+          { x: broadwayXAtZ(northZ + endPullback), z: northZ + endPullback },
+        ],
+        BROADWAY.roadwayWidth,
+        ASPHALT,
+        0.035,
+      ),
+    );
 
     // Pedestrian plazas: 42nd-45th (Broadway east of 7th) and
     // 45th-47th (Broadway west of 7th), clipped to the cross-street
