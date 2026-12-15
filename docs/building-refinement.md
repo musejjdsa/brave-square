@@ -119,3 +119,14 @@ named, labels concise, auto-push when done.
 - Update the record's notes: what was modelled, sources, what remains
   simplified. Then auto-push with a narrow commit and verify the
   Pages deploy + live demo before reporting.
+
+## Field notes
+
+- **One Times Square (first refinement):** sign panels are boxes
+  fitted between footprint edge endpoints, offset along the outward
+  normal (sign checked against the footprint centroid) — reusable
+  for any facade-mounted sign/marquee. Canvas textures must be
+  guarded (`typeof document === 'undefined'`) because the export
+  script runs in Node; fall back to a flat colour there. Per-building
+  exports must go through the same `createBuilding` factory as the
+  scene, or refined buildings export as plain extrusions.
