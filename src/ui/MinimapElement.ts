@@ -2,8 +2,10 @@ import {
   AVENUES,
   BROADWAY_CENTRELINE,
   CORE_BOUNDS,
+  CORE_ROAD_EXTENT,
   CROSS_STREETS,
   RING_BOUNDS,
+  broadwayXAtZ,
 } from '../city/grid.ts';
 import { ALL_BUILDINGS } from '../buildings/registry.ts';
 
@@ -71,28 +73,40 @@ export class MinimapElement extends HTMLElement {
     ctx.fillStyle = '#d7dbd5';
     ctx.fillRect(0, 0, width, height);
 
-    // Streets.
+    // Streets: closed grid only, T-shaped at the edges (no roads beyond).
     ctx.fillStyle = '#45494d';
-    for (const avenue of AVENUES) {
+    for (const avenue of AVENUES.filter((a) =>
+      ['8th', '7th', '6th'].includes(a.label),
+    )) {
       ctx.fillRect(
         this.#px(avenue.x - avenue.roadwayWidth / 2),
-        0,
+        this.#pz(CORE_ROAD_EXTENT.northZ),
         avenue.roadwayWidth * this.#scale,
-        height,
+        (CORE_ROAD_EXTENT.southZ - CORE_ROAD_EXTENT.northZ) * this.#scale,
       );
     }
-    for (const street of CROSS_STREETS) {
+    for (const street of CROSS_STREETS.filter(
+      (s) => s.number >= 41 && s.number <= 48,
+    )) {
       ctx.fillRect(
-        0,
+        this.#px(CORE_ROAD_EXTENT.westX),
         this.#pz(street.z - street.roadwayWidth / 2),
-        width,
+        (CORE_ROAD_EXTENT.eastX - CORE_ROAD_EXTENT.westX) * this.#scale,
         street.roadwayWidth * this.#scale,
       );
     }
     ctx.strokeStyle = '#45494d';
     ctx.lineWidth = 18.29 * this.#scale;
     ctx.beginPath();
-    BROADWAY_CENTRELINE.forEach((point, i) => {
+    [
+      { x: broadwayXAtZ(CORE_ROAD_EXTENT.southZ), z: CORE_ROAD_EXTENT.southZ },
+      ...BROADWAY_CENTRELINE.filter(
+        (point) =>
+          point.z < CORE_ROAD_EXTENT.southZ &&
+          point.z > CORE_ROAD_EXTENT.northZ,
+      ),
+      { x: broadwayXAtZ(CORE_ROAD_EXTENT.northZ), z: CORE_ROAD_EXTENT.northZ },
+    ].forEach((point, i) => {
       if (i === 0) ctx.moveTo(this.#px(point.x), this.#pz(point.z));
       else ctx.lineTo(this.#px(point.x), this.#pz(point.z));
     });
