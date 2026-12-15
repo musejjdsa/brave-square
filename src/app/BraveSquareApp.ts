@@ -53,11 +53,13 @@ export class BraveSquareApp {
 
     this.#scene.background = new THREE.Color(0xa8c6d8);
     this.#scene.fog = new THREE.Fog(0xa8c6d8, 420, 2600);
+    // Near/far kept as tight as the scene allows for depth precision:
+    // flat ground layers z-fight at altitude with a 0.1/6500 frustum.
     this.#camera = new THREE.PerspectiveCamera(
       68,
       window.innerWidth / window.innerHeight,
-      0.1,
-      6500,
+      0.3,
+      4500,
     );
 
     const hemisphere = new THREE.HemisphereLight(0xdfeaf2, 0x8a8f84, 1.15);
