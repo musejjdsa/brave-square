@@ -112,7 +112,9 @@ export class Ground extends SceneComponent {
     const outsideGeometry = new THREE.ShapeGeometry(outerShape);
     outsideGeometry.rotateX(-Math.PI / 2);
     const outside = new THREE.Mesh(outsideGeometry, sidewalkMaterial);
-    outside.position.y = CURB_HEIGHT;
+    // 2 mm below slab tops: outside-ring slabs overlap this plane,
+    // and coplanar surfaces z-fight (sidewalk flicker at grid edges).
+    outside.position.y = CURB_HEIGHT - 0.002;
     this.group.add(outside);
 
     // Inside the grid: roadway-datum base under the asphalt.
