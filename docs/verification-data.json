@@ -1,0 +1,128 @@
+{
+  "accessed": "2026-12-15",
+  "sources": {
+    "building": "NYC Open Data BUILDING 5zhs-2jue",
+    "pluto": "NYC Open Data PLUTO 64uk-42ks",
+    "centrelines": "NYC Street Centerline inkn-q76z (constants in src/city/grid.ts)"
+  },
+  "fetchBbox": {
+    "north": 40.765314683270525,
+    "south": 40.74975498305157,
+    "west": -73.9967900232083,
+    "east": -73.9744403553435
+  },
+  "fetchedFootprints": 2625,
+  "excludedTinyUnder5m2": 0,
+  "excludedOutsideRing": 1948,
+  "estimatedHeights": 6,
+  "buildingsWithoutPlutoAddress": 5,
+  "core": {
+    "count": 163,
+    "minM": 3.05,
+    "medianM": 26.22,
+    "maxM": 270.59,
+    "footprintAreaM2": 178625
+  },
+  "outside": {
+    "count": 514,
+    "minM": 2.59,
+    "medianM": 17.73,
+    "maxM": 281.03,
+    "footprintAreaM2": 275816
+  },
+  "gapFillers": {
+    "count": 23,
+    "minM": 15.48,
+    "medianM": 20.77,
+    "maxM": 91.8,
+    "footprintAreaM2": 12729
+  },
+  "gapFillerOverlaps": [
+    {
+      "id": "gap-7th-ave-south-of-41st",
+      "overlapM2": 2,
+      "withId": "bin-1022569"
+    },
+    {
+      "id": "gap-w41st-west-of-8th",
+      "overlapM2": 432,
+      "withId": "bin-1083268"
+    },
+    {
+      "id": "gap-w42nd-west-of-8th",
+      "overlapM2": 9,
+      "withId": "bin-1083268"
+    },
+    {
+      "id": "gap-w42nd-west-of-8th",
+      "overlapM2": 1,
+      "withId": "bin-1024947"
+    },
+    {
+      "id": "gap-w42nd-west-of-8th",
+      "overlapM2": 23,
+      "withId": "bin-1024946"
+    },
+    {
+      "id": "gap-w46th-west-of-8th",
+      "overlapM2": 8,
+      "withId": "bin-1090496"
+    },
+    {
+      "id": "gap-w46th-east-of-6th",
+      "overlapM2": 24,
+      "withId": "bin-1034313"
+    },
+    {
+      "id": "gap-broadway-north-of-48th",
+      "overlapM2": 15,
+      "withId": "bin-1076195"
+    },
+    {
+      "id": "gap-broadway-south-of-41st",
+      "overlapM2": 3,
+      "withId": "bin-1022569"
+    },
+    {
+      "id": "gap-broadway-south-of-41st",
+      "overlapM2": 1,
+      "withId": "bin-1022568"
+    }
+  ],
+  "exitsSealedByRealBuildings": [
+    "gap-w41st-west-of-8th (432 m² of 438.96 m² already occupied by a real building)"
+  ],
+  "buildingFiles": {
+    "total": 193,
+    "ownFile": 155,
+    "grouped": 38,
+    "coreFiles": 102,
+    "outsideFiles": 87,
+    "gapFillerFiles": 4
+  },
+  "namedBuildings": 108,
+  "buildingsWithVerifiedTenants": 47,
+  "grid": {
+    "coreWidthM": 548.2,
+    "coreLengthM": 567.4,
+    "avenueSpacingM": [
+      274.4,
+      274.3,
+      273.9,
+      311.4
+    ],
+    "crossStreetSpacingM": [
+      78.9,
+      84.5,
+      85.5,
+      79.4,
+      79.7,
+      79.9,
+      78.9,
+      79.5,
+      79.3
+    ],
+    "broadwayAngleFromAvenuesDeg": 13.7,
+    "gridAngleEastOfTrueNorthDeg": 28.98
+  }
+}
