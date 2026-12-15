@@ -187,6 +187,49 @@ export const CORE_ROAD_EXTENT = {
   eastX: avenueX('6th') + AVENUES.find((a) => a.label === '6th')!.roadwayWidth / 2,
 } as const;
 
+/** Sidewalk/plaza height above the roadway datum (~6-inch NYC curb). */
+export const CURB_HEIGHT = 0.15;
+
+/**
+ * Ground surface height at (x, z) ignoring buildings: CURB_HEIGHT on
+ * sidewalks, plazas, block interiors and everywhere outside the closed
+ * grid; 0 on roadways inside it. Purely location-based arithmetic
+ * (avenue/street/Broadway band tests) — O(1), no collision queries —
+ * which is what makes true curb stepping cheap: the player simply
+ * follows this height while grounded.
+ */
+export const pedestrianSurfaceHeight = (x: number, z: number): number => {
+  const { northZ, southZ, westX, eastX } = CORE_ROAD_EXTENT;
+  if (x < westX || x > eastX || z < northZ || z > southZ) {
+    return CURB_HEIGHT;
+  }
+  for (const avenue of AVENUES) {
+    if (
+      ['8th', '7th', '6th'].includes(avenue.label) &&
+      Math.abs(x - avenue.x) < avenue.roadwayWidth / 2
+    ) {
+      return 0;
+    }
+  }
+  for (const street of CROSS_STREETS) {
+    if (
+      street.number >= 41 &&
+      street.number <= 48 &&
+      Math.abs(z - street.z) < street.roadwayWidth / 2
+    ) {
+      return 0;
+    }
+  }
+  // Broadway roadway, except the pedestrian bowtie (42nd-47th).
+  const broadwayOffset =
+    Math.abs(x - broadwayXAtZ(z)) *
+    Math.cos((BROADWAY.angleFromAvenuesDeg * Math.PI) / 180);
+  if (broadwayOffset < BROADWAY.roadwayWidth / 2 && (z >= 0 || z <= -403.4)) {
+    return 0;
+  }
+  return CURB_HEIGHT;
+};
+
 /** Player spawn: 7th Ave just south of 42nd, looking grid-north up 7th. */
 export const SPAWN: { x: number; z: number; headingDeg: number } = {
   x: -4,

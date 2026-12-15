@@ -1,12 +1,79 @@
 import * as THREE from 'three';
 import { SceneComponent } from '../core/SceneComponent.ts';
-import { AVENUES, CROSS_STREETS, RING_BOUNDS } from './grid.ts';
+import {
+  AVENUES,
+  BROADWAY,
+  BROADWAY_CENTRELINE,
+  CORE_ROAD_EXTENT,
+  CROSS_STREETS,
+  CURB_HEIGHT,
+  RING_BOUNDS,
+} from './grid.ts';
+import type { Vec2 } from './grid.ts';
 
 /**
- * Flat ground (the demo ignores ground elevation): a distant city-coloured
- * disc, the accurate ring's sidewalk plane, and raised block slabs so the
- * sidewalk margin around each building reads clearly.
+ * Ground with a true curb: roadways sit at the 0 datum, sidewalks,
+ * plazas and block interiors are raised CURB_HEIGHT (0.15 m) above it.
+ * Block slabs run curb-to-curb (their sides are the curb faces), clipped
+ * where Broadway's diagonal roadway cuts through a block. Outside the
+ * closed grid there are no roads, so the ground plane there is flush
+ * with the sidewalk height; inside the grid a base plane at the roadway
+ * datum shows through only where no asphalt/slab covers it.
  */
+
+// Broadway as a straight strip for clipping slabs (centreline endpoints).
+const stripStart = BROADWAY_CENTRELINE[0]!;
+const stripEnd = BROADWAY_CENTRELINE[BROADWAY_CENTRELINE.length - 1]!;
+const stripDir = {
+  x: stripEnd.x - stripStart.x,
+  z: stripEnd.z - stripStart.z,
+};
+const stripLength = Math.hypot(stripDir.x, stripDir.z);
+const stripNormal = {
+  x: -stripDir.z / stripLength,
+  z: stripDir.x / stripLength,
+};
+const broadwayDistance = (p: Vec2): number =>
+  (p.x - stripStart.x) * stripNormal.x + (p.z - stripStart.z) * stripNormal.z;
+
+/**
+ * Sutherland–Hodgman clip keeping the side of Broadway where
+ * sign * signedDistance >= min (sign +1: east side, -1: west side).
+ */
+const clipBroadwaySide = (polygon: Vec2[], sign: 1 | -1, min: number): Vec2[] => {
+  const out: Vec2[] = [];
+  for (let i = 0; i < polygon.length; i++) {
+    const current = polygon[i]!;
+    const previous = polygon[(i + polygon.length - 1) % polygon.length]!;
+    const dCurrent = sign * broadwayDistance(current);
+    const dPrevious = sign * broadwayDistance(previous);
+    const inCurrent = dCurrent >= min;
+    const inPrevious = dPrevious >= min;
+    if (inCurrent !== inPrevious) {
+      const t = (min - dPrevious) / (dCurrent - dPrevious);
+      out.push({
+        x: previous.x + (current.x - previous.x) * t,
+        z: previous.z + (current.z - previous.z) * t,
+      });
+    }
+    if (inCurrent) out.push(current);
+  }
+  return out;
+};
+
+/** Raised prism (sidewalk slab) from a footprint polygon, top at CURB_HEIGHT. */
+const slabPrism = (polygon: Vec2[], material: THREE.Material): THREE.Mesh => {
+  const shape = new THREE.Shape(
+    polygon.map((p) => new THREE.Vector2(p.x, -p.z)),
+  );
+  const geometry = new THREE.ExtrudeGeometry(shape, {
+    depth: CURB_HEIGHT,
+    bevelEnabled: false,
+  });
+  geometry.rotateX(-Math.PI / 2);
+  return new THREE.Mesh(geometry, material);
+};
+
 export class Ground extends SceneComponent {
   constructor() {
     super('ground');
@@ -16,39 +83,81 @@ export class Ground extends SceneComponent {
       new THREE.MeshLambertMaterial({ color: 0x9aa39b }),
     );
     far.rotation.x = -Math.PI / 2;
-    far.position.y = -0.05;
+    far.position.y = -0.02;
     this.group.add(far);
 
-    const ringWidth = RING_BOUNDS.east - RING_BOUNDS.west + 240;
-    const ringDepth = RING_BOUNDS.south - RING_BOUNDS.north + 240;
-    const sidewalk = new THREE.Mesh(
-      new THREE.PlaneGeometry(ringWidth, ringDepth),
-      new THREE.MeshLambertMaterial({ color: 0xb9bcb6 }),
-    );
-    sidewalk.rotation.x = -Math.PI / 2;
-    sidewalk.position.set(
-      (RING_BOUNDS.west + RING_BOUNDS.east) / 2,
-      0,
-      (RING_BOUNDS.north + RING_BOUNDS.south) / 2,
-    );
-    this.group.add(sidewalk);
+    const ringWest = RING_BOUNDS.west - 120;
+    const ringEast = RING_BOUNDS.east + 120;
+    const ringNorth = RING_BOUNDS.north - 120;
+    const ringSouth = RING_BOUNDS.south + 120;
+    const sidewalkMaterial = new THREE.MeshLambertMaterial({
+      color: 0xb9bcb6,
+    });
 
-    // Block slabs between building lines.
+    // Outside the closed grid: sidewalk-height plane with a hole where
+    // the grid's roadways/slabs are.
+    const outerShape = new THREE.Shape([
+      new THREE.Vector2(ringWest, -ringSouth),
+      new THREE.Vector2(ringEast, -ringSouth),
+      new THREE.Vector2(ringEast, -ringNorth),
+      new THREE.Vector2(ringWest, -ringNorth),
+    ]);
+    const hole = new THREE.Path([
+      new THREE.Vector2(CORE_ROAD_EXTENT.westX, -CORE_ROAD_EXTENT.southZ),
+      new THREE.Vector2(CORE_ROAD_EXTENT.westX, -CORE_ROAD_EXTENT.northZ),
+      new THREE.Vector2(CORE_ROAD_EXTENT.eastX, -CORE_ROAD_EXTENT.northZ),
+      new THREE.Vector2(CORE_ROAD_EXTENT.eastX, -CORE_ROAD_EXTENT.southZ),
+    ]);
+    outerShape.holes.push(hole);
+    const outsideGeometry = new THREE.ShapeGeometry(outerShape);
+    outsideGeometry.rotateX(-Math.PI / 2);
+    const outside = new THREE.Mesh(outsideGeometry, sidewalkMaterial);
+    outside.position.y = CURB_HEIGHT;
+    this.group.add(outside);
+
+    // Inside the grid: roadway-datum base under the asphalt.
+    const base = new THREE.Mesh(
+      new THREE.PlaneGeometry(
+        CORE_ROAD_EXTENT.eastX - CORE_ROAD_EXTENT.westX,
+        CORE_ROAD_EXTENT.southZ - CORE_ROAD_EXTENT.northZ,
+      ),
+      new THREE.MeshLambertMaterial({ color: 0x8f948e }),
+    );
+    base.rotation.x = -Math.PI / 2;
+    base.position.set(
+      (CORE_ROAD_EXTENT.westX + CORE_ROAD_EXTENT.eastX) / 2,
+      0,
+      (CORE_ROAD_EXTENT.northZ + CORE_ROAD_EXTENT.southZ) / 2,
+    );
+    this.group.add(base);
+
+    // Block slabs curb-to-curb: sidewalk + block interior at curb height,
+    // sides forming the curb faces. Broadway's roadway strip is clipped
+    // out so its asphalt (and the bowtie plaza) sit in the diagonal cut.
     const slabMaterial = new THREE.MeshLambertMaterial({ color: 0xc4c7c0 });
     const avenues = [...AVENUES].sort((a, b) => a.x - b.x);
     const streets = [...CROSS_STREETS].sort((a, b) => a.z - b.z);
+    const halfBroadway = BROADWAY.roadwayWidth / 2;
     for (let i = 0; i < avenues.length - 1; i++) {
       for (let j = 0; j < streets.length - 1; j++) {
-        const west = avenues[i]!.x + avenues[i]!.rowWidth / 2;
-        const east = avenues[i + 1]!.x - avenues[i + 1]!.rowWidth / 2;
-        const north = streets[j]!.z + streets[j]!.rowWidth / 2;
-        const south = streets[j + 1]!.z - streets[j + 1]!.rowWidth / 2;
-        const slab = new THREE.Mesh(
-          new THREE.BoxGeometry(east - west, 0.06, south - north),
-          slabMaterial,
-        );
-        slab.position.set((west + east) / 2, 0, (north + south) / 2);
-        this.group.add(slab);
+        const west = avenues[i]!.x + avenues[i]!.roadwayWidth / 2;
+        const east = avenues[i + 1]!.x - avenues[i + 1]!.roadwayWidth / 2;
+        const north = streets[j]!.z + streets[j]!.roadwayWidth / 2;
+        const south = streets[j + 1]!.z - streets[j + 1]!.roadwayWidth / 2;
+        const block: Vec2[] = [
+          { x: west, z: north },
+          { x: east, z: north },
+          { x: east, z: south },
+          { x: west, z: south },
+        ];
+        for (const piece of [
+          clipBroadwaySide(block, 1, halfBroadway),
+          clipBroadwaySide(block, -1, halfBroadway),
+        ]) {
+          if (piece.length >= 3) {
+            this.group.add(slabPrism(piece, slabMaterial));
+          }
+        }
       }
     }
   }

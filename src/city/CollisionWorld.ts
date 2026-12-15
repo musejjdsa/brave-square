@@ -4,7 +4,7 @@ import {
   pointInFootprint,
 } from '../core/geometry.ts';
 import type { BBox } from '../core/geometry.ts';
-import { AVENUES, CROSS_STREETS } from './grid.ts';
+import { AVENUES, CROSS_STREETS, pedestrianSurfaceHeight } from './grid.ts';
 import type { BuildingRecord } from '../buildings/types.ts';
 
 interface Collider {
@@ -51,11 +51,12 @@ export class CollisionWorld {
 
   /**
    * Height of the surface directly below (x, z): the tallest building
-   * roof whose footprint contains the point, or 0 for street/sidewalk/
-   * plaza ground. This is what a falling player lands on.
+   * roof whose footprint contains the point, otherwise the location-
+   * based ground height (roadway 0, sidewalk/plaza CURB_HEIGHT). This
+   * is what a falling player lands on and a grounded player steps over.
    */
   surfaceHeightAt(x: number, z: number): number {
-    let height = 0;
+    let height = pedestrianSurfaceHeight(x, z);
     const cellX = Math.floor(x / this.#cellSize);
     const cellZ = Math.floor(z / this.#cellSize);
     const seen = new Set<string>();
