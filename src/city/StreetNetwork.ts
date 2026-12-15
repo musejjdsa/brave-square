@@ -33,12 +33,34 @@ const flatPolygon = (
   return mesh;
 };
 
+/**
+ * Polygon prism with top at height y and vertical sides down to the
+ * roadway datum: plaza surfaces get a real curb face instead of a
+ * floating sheet edge (the "tan overhang" seen from the roadway).
+ */
+const prismPolygon = (
+  points: readonly Vec2[],
+  material: THREE.Material,
+  y: number,
+): THREE.Mesh => {
+  const shape = new THREE.Shape(
+    points.map((pt) => new THREE.Vector2(pt.x, -pt.z)),
+  );
+  const geometry = new THREE.ExtrudeGeometry(shape, {
+    depth: y,
+    bevelEnabled: false,
+  });
+  geometry.rotateX(-Math.PI / 2);
+  return new THREE.Mesh(geometry, material);
+};
+
 /** Ribbon of given width along a polyline. */
 const ribbon = (
   points: readonly Vec2[],
   width: number,
   material: THREE.Material,
   y: number,
+  thickness = 0,
 ): THREE.Mesh => {
   const left: Vec2[] = [];
   const right: Vec2[] = [];
@@ -53,7 +75,10 @@ const ribbon = (
     left.push({ x: points[i]!.x + nx, z: points[i]!.z + nz });
     right.push({ x: points[i]!.x - nx, z: points[i]!.z - nz });
   }
-  return flatPolygon([...left, ...right.reverse()], material, y);
+  const polygon = [...left, ...right.reverse()];
+  return thickness > 0
+    ? prismPolygon(polygon, material, y)
+    : flatPolygon(polygon, material, y);
 };
 
 const rect = (
@@ -194,7 +219,7 @@ export class StreetNetwork extends SceneComponent {
       const zSouth = curbZ(number, -1);
       const zNorth = curbZ(number + 1, 1);
       this.group.add(
-        flatPolygon(
+        prismPolygon(
           clipX(
             [
               { x: seventhHalfRoad, z: zSouth },
@@ -220,7 +245,7 @@ export class StreetNetwork extends SceneComponent {
       const zSouth = curbZ(number, -1);
       const zNorth = curbZ(number + 1, 1);
       this.group.add(
-        flatPolygon(
+        prismPolygon(
           [
             { x: -seventhHalfRoad, z: zSouth },
             {
@@ -252,6 +277,7 @@ export class StreetNetwork extends SceneComponent {
           ],
           BROADWAY.roadwayWidth,
           PLAZA,
+          0.16,
           0.16,
         ),
       );
