@@ -212,6 +212,29 @@ export class StreetNetwork extends SceneComponent {
       }
       return out;
     };
+    // Chamfer the Broadway-side corners of a plaza quad (vertices 1
+    // and 2) by `cut` metres along each edge: real bowtie plaza
+    // corners at cross streets are angled/rounded curb ramps, not
+    // sharp points jutting toward the intersection.
+    const chamferBroadwayCorners = (quad: Vec2[], cut = 5): Vec2[] => {
+      const out: Vec2[] = [quad[0]!];
+      for (const index of [1, 2]) {
+        const corner = quad[index]!;
+        const prev = quad[index - 1]!;
+        const next = quad[(index + 1) % quad.length]!;
+        const toward = (from: Vec2, to: Vec2): Vec2 => {
+          const length = Math.hypot(to.x - from.x, to.z - from.z) || 1;
+          const s = Math.min(cut, length / 2) / length;
+          return {
+            x: from.x + (to.x - from.x) * s,
+            z: from.z + (to.z - from.z) * s,
+          };
+        };
+        out.push(toward(corner, prev), toward(corner, next));
+      }
+      out.push(quad[3]!);
+      return out;
+    };
     // Plaza triangles are drawn per block between cross-street curbs:
     // a single 42nd-45th polygon sheeted tan plaza surface straight
     // across the W 43rd/W 44th roadways (likewise 46th in the north).
@@ -221,7 +244,7 @@ export class StreetNetwork extends SceneComponent {
       this.group.add(
         prismPolygon(
           clipX(
-            [
+            chamferBroadwayCorners([
               { x: seventhHalfRoad, z: zSouth },
             {
               x: broadwayXAtZ(zSouth) + BROADWAY.roadwayWidth / 2,
@@ -232,7 +255,7 @@ export class StreetNetwork extends SceneComponent {
               z: zNorth,
             },
               { x: seventhHalfRoad, z: zNorth },
-            ],
+            ]),
             seventhHalfRoad,
             1,
           ),
@@ -246,7 +269,7 @@ export class StreetNetwork extends SceneComponent {
       const zNorth = curbZ(number + 1, 1);
       this.group.add(
         prismPolygon(
-          [
+          chamferBroadwayCorners([
             { x: -seventhHalfRoad, z: zSouth },
             {
               x: broadwayXAtZ(zSouth) - BROADWAY.roadwayWidth / 2,
@@ -257,7 +280,7 @@ export class StreetNetwork extends SceneComponent {
               z: zNorth,
             },
             { x: -seventhHalfRoad, z: zNorth },
-          ],
+          ]),
           PLAZA,
           0.16,
         ),
