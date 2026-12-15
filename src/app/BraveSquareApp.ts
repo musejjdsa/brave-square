@@ -70,7 +70,9 @@ export class BraveSquareApp {
     );
 
     const hemisphere = new THREE.HemisphereLight(0xdfeaf2, 0x8a8f84, 1.15);
+    hemisphere.name = 'hemisphere-light';
     const sun = new THREE.DirectionalLight(0xfff2dd, 1.9);
+    sun.name = 'sun';
     sun.position.set(-420, 640, 260);
     this.#scene.add(hemisphere, sun);
 
