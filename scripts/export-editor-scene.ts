@@ -9,6 +9,7 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
+import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { BuildingLayer } from '../src/city/BuildingLayer.ts';
 import { Ground } from '../src/city/Ground.ts';
 import { StreetNetwork } from '../src/city/StreetNetwork.ts';
@@ -86,3 +87,31 @@ const out = join(root, 'public', 'brave-square-scene.json');
 await mkdir(dirname(out), { recursive: true });
 await writeFile(out, JSON.stringify(scene.toJSON()));
 console.log(`Wrote ${out}`);
+
+// GLB twin for Blender/PlayCanvas/Babylon (mesh editing with
+// vertex/edge snapping). Building edge LineSegments are dropped:
+// glTF has no line primitive in the exporter.
+// GLTFExporter binary mode uses FileReader (browser-only); polyfill
+// the one method it calls.
+globalThis.FileReader ??= class {
+  result: ArrayBuffer | null = null;
+  onloadend: (() => void) | null = null;
+  readAsArrayBuffer(blob: Blob): void {
+    void blob.arrayBuffer().then((buffer) => {
+      this.result = buffer;
+      this.onloadend?.();
+    });
+  }
+} as typeof FileReader;
+const glbScene = scene.clone(true);
+const lines: THREE.Object3D[] = [];
+glbScene.traverse((object) => {
+  if (object instanceof THREE.LineSegments) lines.push(object);
+});
+for (const line of lines) line.removeFromParent();
+const glb = (await new GLTFExporter().parseAsync(glbScene, {
+  binary: true,
+})) as ArrayBuffer;
+const glbOut = join(root, 'public', 'brave-square-scene.glb');
+await writeFile(glbOut, Buffer.from(glb));
+console.log(`Wrote ${glbOut}`);
