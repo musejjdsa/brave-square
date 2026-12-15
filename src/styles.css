@@ -1,0 +1,75 @@
+:root {
+  --ink: #14181d;
+  --accent: #ffb320;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #a8c6d8;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--ink);
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+
+  & canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+}
+
+.touch-controls {
+  position: fixed;
+  inset: 0;
+  z-index: 11;
+  pointer-events: none;
+
+  & .touch-joystick-base {
+    position: absolute;
+    width: 110px;
+    height: 110px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.55);
+    background: rgba(12, 16, 22, 0.28);
+    opacity: 0.35;
+    left: 28px;
+    bottom: 88px;
+    top: auto;
+  }
+
+  & .touch-joystick-stick {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 46px;
+    height: 46px;
+    margin: -23px 0 0 -23px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.75);
+  }
+
+  & .touch-sprint {
+    position: absolute;
+    right: 26px;
+    bottom: 150px;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.55);
+    background: rgba(12, 16, 22, 0.4);
+    color: #fff;
+    font-weight: 700;
+    pointer-events: auto;
+  }
+}
