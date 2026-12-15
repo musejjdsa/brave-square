@@ -44,7 +44,13 @@ export class BraveSquareApp {
   }));
 
   constructor(container: HTMLElement) {
-    this.#renderer = new THREE.WebGLRenderer({ antialias: true });
+    // Logarithmic depth: flat ground layers centimetres apart must not
+    // z-fight when viewed from fly/overview altitude hundreds of metres
+    // away, which a conventional depth buffer cannot resolve.
+    this.#renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      logarithmicDepthBuffer: true,
+    });
     this.#renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.#renderer.setSize(window.innerWidth, window.innerHeight);
     this.#renderer.toneMapping = THREE.ACESFilmicToneMapping;
