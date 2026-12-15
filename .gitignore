@@ -4,3 +4,4 @@ preview/
 .DS_Store
 *.local
 public/brave-square-scene.json
+public/buildings/
