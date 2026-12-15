@@ -9,6 +9,7 @@ export class HudElement extends HTMLElement {
   #nearest: HTMLDivElement;
   #overlay: HTMLDivElement;
   #mode: HTMLDivElement;
+  #layers: HTMLDivElement;
   #debugPanel: HTMLDivElement;
   #debugText: HTMLPreElement;
   #copyButton: HTMLButtonElement;
@@ -52,6 +53,8 @@ export class HudElement extends HTMLElement {
         .nearest { left: 14px; top: 52px; font-size: 13px; opacity: 0.92; }
         .nearest:empty { display: none; }
         .help { left: 14px; bottom: 14px; font-size: 12.5px; opacity: 0.9; }
+        .layers { left: 14px; bottom: 52px; font-size: 12.5px; opacity: 0.9; }
+        .layers:empty { display: none; }
         .mode { right: 14px; top: 14px; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.08em; }
         .debug {
           position: absolute;
@@ -139,7 +142,8 @@ export class HudElement extends HTMLElement {
           <span>Copy</span>
         </button>
       </div>
-      <div class="pill help">WASD move · Shift run · F fly (Space up · C down) · V overview · M map · R reset · \` debug</div>
+      <div class="pill layers"></div>
+      <div class="pill help">WASD move · Shift run · F fly (Space up · C down) · V overview · M map · 1-4 building layers · R reset · \` debug</div>
       <div class="overlay">
         <h1>Brave Square</h1>
         <p>Explore Times Square on foot — 41st to 48th St, 6th to 8th Ave,
@@ -156,6 +160,7 @@ export class HudElement extends HTMLElement {
     this.#nearest = shadow.querySelector('.nearest')!;
     this.#overlay = shadow.querySelector('.overlay')!;
     this.#mode = shadow.querySelector('.mode')!;
+    this.#layers = shadow.querySelector('.layers')!;
     this.#debugPanel = shadow.querySelector('.debug')!;
     this.#debugText = shadow.querySelector('.debug pre')!;
     this.#copyButton = shadow.querySelector('.debug button')!;
@@ -165,6 +170,10 @@ export class HudElement extends HTMLElement {
     this.#copyButton.addEventListener('click', () => {
       void this.#copyDebug();
     });
+  }
+
+  setLayerState(text: string): void {
+    this.#layers.textContent = text;
   }
 
   get debugVisible(): boolean {
