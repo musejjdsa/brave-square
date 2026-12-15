@@ -344,3 +344,10 @@ test('fly mode: surface heights, roof collision and gravity landing', async () =
     landed: true,
   });
 });
+
+test('location label names the bounding cross streets', async () => {
+  const { locationLabel } = await import('../src/city/grid.ts');
+  // Reported from the debug HUD at x=-17.54, z=-386.75 (7th Ave, 46th-47th).
+  assert.equal(locationLabel(-17.54, -386.75), '7th Ave , W 47th St–46th St');
+  assert.equal(locationLabel(-4, 14), '7th Ave & W 42nd St');
+});
