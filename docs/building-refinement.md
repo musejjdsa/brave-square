@@ -142,3 +142,25 @@ named, labels concise, auto-push when done.
   script runs in Node; fall back to a flat colour there. Per-building
   exports must go through the same `createBuilding` factory as the
   scene, or refined buildings export as plain extrusions.
+
+## Learnings from a stylized reference model (2026-12-15)
+- Massing from researched facts, not footprint scaling: split the
+  building into its real sections (e.g. full-height tower vs lower
+  terrace section, cantilevered deck on a truss) before detailing.
+- Screen/sign inventory with real published sizes and positions
+  beats invented tiers and raw instance counts.
+- Materials over flat colour: MeshStandardMaterial roughness/
+  metalness, dark reflective curtain glass (canvas texture +
+  emissive map), warm lobby glow, transparent glass railings and
+  elevator shafts (depthWrite false).
+- Canvas-drawn screen art: composed graphics and real signage text
+  on screens/tickers/numerals; never render a demo name unless it
+  is really on the building.
+- Facade-local coordinates for placement (outward/lateral/height
+  per face), instanced boxes/struts per material, offset footprints,
+  slabs with holes.
+- Review: orbit + flat elevations + isometric; ground floor up,
+  one side at a time at sidewalk height, then each higher band.
+- Header prompt in each refined file: look up reference images,
+  model as in real life, edit only this file, keep location anchors.
+- Building updates: show Sampson first, do not commit until he says.
