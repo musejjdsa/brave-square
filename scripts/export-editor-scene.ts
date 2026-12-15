@@ -57,14 +57,14 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 // Per-building JSON files mirroring the source directories:
 // public/buildings/<zone>/<id>.json, each a single-object scene the
 // editor can import, plus an index of every building file.
-const { ExtrudedBuilding } = await import('../src/city/ExtrudedBuilding.ts');
+const { createBuilding } = await import('../src/city/BuildingLayer.ts');
 const buildingsRoot = join(root, 'public', 'buildings');
 await rm(buildingsRoot, { recursive: true, force: true });
 const index: { id: string; name: string; zone: string; file: string }[] = [];
 for (const record of [...CORE_BUILDINGS, ...OUTSIDE_BUILDINGS, ...GAP_FILLER_BUILDINGS]) {
   const holder = new THREE.Scene();
   holder.name = record.name ?? record.id;
-  new ExtrudedBuilding(record, { edges: true }).addTo(holder);
+  createBuilding(record, true).addTo(holder);
   holder.traverse((object) => {
     if (object instanceof THREE.Mesh || object instanceof THREE.LineSegments) {
       const flat = new THREE.BufferGeometry();
