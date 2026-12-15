@@ -16,6 +16,12 @@ export abstract class SceneComponent {
   update(_dt: number): void {}
 
   addTo(parent: THREE.Object3D): this {
+    // Everything gets a name (editor outliner / scene JSON): any
+    // unnamed descendant is named after its component + index.
+    let index = 0;
+    this.group.traverse((object) => {
+      if (!object.name) object.name = `${this.group.name}-${index++}`;
+    });
     parent.add(this.group);
     return this;
   }
