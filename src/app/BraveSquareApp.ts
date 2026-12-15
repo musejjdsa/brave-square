@@ -143,8 +143,35 @@ export class BraveSquareApp {
       this.#renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
+    this.#applyUrlView();
     this.#player.applyToCamera(this.#camera);
     this.#renderer.setAnimationLoop(() => this.#frame());
+  }
+
+  /**
+   * Deep-link view: ?x=&z=&y=&heading=&pitch=&fly=1 places the player
+   * (metres/degrees, debug-HUD conventions) and skips the start overlay.
+   * Lets a debug paste be shared/reproduced as a URL and screenshot.
+   */
+  #applyUrlView(): void {
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has('x') && !params.has('z')) return;
+    const num = (key: string, fallback: number): number => {
+      const value = Number(params.get(key));
+      return params.has(key) && Number.isFinite(value) ? value : fallback;
+    };
+    this.#player.x = num('x', this.#player.x);
+    this.#player.z = num('z', this.#player.z);
+    this.#player.y = num('y', this.#player.y);
+    this.#player.heading = (num('heading', 0) * Math.PI) / 180;
+    this.#player.pitch = (num('pitch', 0) * Math.PI) / 180;
+    if (params.get('fly') === '1') {
+      this.#player.flying = true;
+      this.#hud.setMode('fly');
+      this.#touch.setFlying(true);
+    }
+    this.#started = true;
+    this.#hud.showOverlay(false);
   }
 
   #start(): void {
