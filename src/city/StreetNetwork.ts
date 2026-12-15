@@ -11,7 +11,6 @@ import type { Vec2 } from './grid.ts';
 
 const ASPHALT = new THREE.MeshLambertMaterial({ color: 0x3a3d40 });
 const PLAZA = new THREE.MeshLambertMaterial({ color: 0xc9b8a3 });
-const PAVING = new THREE.MeshLambertMaterial({ color: 0xb9bcb6 });
 const MARKING = new THREE.MeshBasicMaterial({
   color: 0xf2f2ea,
   transparent: true,
@@ -287,25 +286,10 @@ export class StreetNetwork extends SceneComponent {
         ),
       );
     }
-    // Broadway's own roadway bed through the bowtie is pedestrian too,
-    // drawn per block between cross-street curbs so intersections stay
-    // asphalt/crosswalk rather than raised plaza sheet.
-    for (let number = 42; number < 47; number++) {
-      const zSouth = curbZ(number, -1);
-      const zNorth = curbZ(number + 1, 1);
-      this.group.add(
-        ribbon(
-          [
-            { x: broadwayXAtZ(zSouth), z: zSouth },
-            { x: broadwayXAtZ(zNorth), z: zNorth },
-          ],
-          BROADWAY.roadwayWidth,
-          PAVING,
-          0.15,
-          0.15,
-        ),
-      );
-    }
+    // Broadway's bed through the bowtie stays at roadway datum (the
+    // continuous asphalt bed above): only the plaza triangles and
+    // sidewalks are raised, so cross-street sides run straight and
+    // parallel with no raised wedge corners in the intersection.
 
     this.#crosswalks();
     this.#laneDashes();
