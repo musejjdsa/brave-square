@@ -80,12 +80,32 @@ export class BraveSquareApp {
     this.#touch.onLook = (dx, dy) => {
       if (this.#mode === 'walk') this.#player.look(dx, dy);
     };
+    this.#touch.onToggleFly = () => {
+      if (this.#mode === 'walk') this.#toggleFly();
+    };
 
     this.#hud.addEventListener('brave-start', () => this.#start());
     document.addEventListener('pointerlockchange', () => {
       const locked = document.pointerLockElement === this.#renderer.domElement;
-      if (!locked && this.#started && this.#mode === 'walk') {
+      if (
+        !locked &&
+        this.#started &&
+        this.#mode === 'walk' &&
+        !this.#hud.debugVisible
+      ) {
         this.#hud.showOverlay(true);
+      }
+    });
+    // Clicking the canvas after using the debug HUD copy button re-locks.
+    this.#renderer.domElement.addEventListener('click', () => {
+      if (
+        this.#started &&
+        this.#mode === 'walk' &&
+        this.#hud.debugVisible &&
+        document.pointerLockElement !== this.#renderer.domElement &&
+        matchMedia('(pointer: fine)').matches
+      ) {
+        this.#renderer.domElement.requestPointerLock();
       }
     });
     window.addEventListener('keydown', (event) => {
@@ -94,8 +114,19 @@ export class BraveSquareApp {
         this.#toggleMode();
       } else if (event.code === 'KeyM') {
         this.#minimap.toggle();
+      } else if (event.code === 'KeyF' && !event.repeat) {
+        if (this.#mode === 'walk') this.#toggleFly();
+      } else if (event.code === 'Backquote' && !event.repeat) {
+        // Debug/development HUD. Opening it releases pointer lock so the
+        // copy button is clickable; click the canvas to re-lock.
+        const visible = this.#hud.toggleDebug();
+        if (visible && document.pointerLockElement) {
+          document.exitPointerLock();
+        }
       } else if (event.code === 'KeyR') {
         this.#player.reset();
+        this.#hud.setMode('walk');
+        this.#touch.setFlying(false);
       }
     });
     window.addEventListener('resize', () => {
@@ -116,10 +147,23 @@ export class BraveSquareApp {
     }
   }
 
+  /** F: toggle fly mode. Turning it off drops the player to the surface below. */
+  #toggleFly(): void {
+    const flying = this.#player.toggleFly();
+    this.#hud.setMode(flying ? 'fly' : 'walk');
+    this.#touch.setFlying(flying);
+  }
+
   #toggleMode(): void {
     this.#mode = this.#mode === 'walk' ? 'overview' : 'walk';
     this.#overview.enabled = this.#mode === 'overview';
-    this.#hud.setMode(this.#mode);
+    this.#hud.setMode(
+      this.#mode === 'overview'
+        ? 'overview'
+        : this.#player.flying
+          ? 'fly'
+          : 'walk',
+    );
     this.#hud.showOverlay(false);
     this.#started = true;
     if (this.#mode === 'overview' && document.pointerLockElement) {
@@ -159,6 +203,34 @@ export class BraveSquareApp {
           : '',
       );
       this.#minimap.draw(this.#player.x, this.#player.z, this.#player.heading);
+      if (this.#hud.debugVisible) {
+        const p = this.#player;
+        const surface = this.#collision.surfaceHeightAt(p.x, p.z);
+        const headingDeg =
+          (((p.heading * 180) / Math.PI) % 360 + 360) % 360;
+        const pitchDeg = (p.pitch * 180) / Math.PI;
+        const state =
+          this.#mode === 'overview'
+            ? 'overview'
+            : p.flying
+              ? 'fly'
+              : p.y > surface + 0.01
+                ? 'falling'
+                : 'walk';
+        this.#hud.setDebug(
+          [
+            `Brave Square debug`,
+            `pos x=${p.x.toFixed(2)} y=${p.y.toFixed(2)} z=${p.z.toFixed(2)} (feet, metres; origin 7th Ave & W 42nd St, +x grid-east, +z grid-south)`,
+            `eye y=${(p.y + p.eyeHeight).toFixed(2)}  surface below=${surface.toFixed(2)}  height above surface=${(p.y - surface).toFixed(2)}`,
+            `heading=${headingDeg.toFixed(1)}° (0=grid-north, clockwise)  pitch=${pitchDeg.toFixed(1)}°`,
+            `mode=${state}  vy=${p.verticalVelocity.toFixed(2)} m/s  fps=${dt > 0 ? Math.round(1 / dt) : 0}`,
+            `location=${locationLabel(p.x, p.z)}`,
+            nearest
+              ? `nearest=${nearest.record.name} · ${nearest.record.address} · BIN ${nearest.record.bin} · ${nearest.distance.toFixed(1)} m to centroid`
+              : `nearest=(none within 85 m)`,
+          ].join('\n'),
+        );
+      }
     }
 
     this.#renderer.render(this.#scene, this.#camera);
