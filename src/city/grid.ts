@@ -175,7 +175,11 @@ export const RING_BOUNDS = {
 } as const;
 
 /** Player spawn: 7th Ave just south of 42nd, looking grid-north up 7th. */
-export const SPAWN = { x: -4, z: 14, headingDeg: 0 } as const;
+export const SPAWN: { x: number; z: number; headingDeg: number } = {
+  x: -4,
+  z: 14,
+  headingDeg: 0,
+};
 
 /** Human-readable location, e.g. "7th Ave & W 44th St" / "Broadway, W 45th–46th". */
 export const locationLabel = (x: number, z: number): string => {
