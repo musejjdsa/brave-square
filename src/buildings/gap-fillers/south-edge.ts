@@ -29,54 +29,6 @@ import type { BuildingRecord } from '../types.ts';
  */
 export const buildings: BuildingRecord[] = [
 /**
- * Gap-filler sealing 8th Avenue exit south of W 41st St — Fictional building
- * across 8th Avenue exit south of W 41st St (no real address)
- *
- * Zone: gap-filler (fictional, seals a street exit)
- * Location: 8th Avenue exit south of W 41st St
- * Roof height: 91.8 m (301.18 ft, estimated)
- * Footprint area: 731.52 m²
- * Tenants: none — fictional building, no real tenants.
- *
- * Notes:
- *   - FICTIONAL building invented for Brave Square: the closed grid terminates
- *     the street here, so this facade seals the 8th Avenue exit south of W
- *     41st St.
- *   - It has no real tenants, address, BIN or BBL. Height is contextual
- *     (median of nearby real buildings, varied deterministically).
- *   - Refinement: give it a plausible facade/signage, or replace it with an
- *     extension of a neighbouring real building.
- *
- * Source: invented by scripts/fetch-building-data.ts (gap-filler).
- * Generated file — do not hand-edit. Curated name/tenant changes go in
- * src/buildings/overrides.ts, then re-run `npm run data:buildings`.
- */
-  {
-    id: "gap-8th-ave-south-of-41st",
-    zone: "gap-filler",
-    source: "fictional-gap-filler",
-    name: "Gap-filler sealing 8th Avenue exit south of W 41st St",
-    address: "Fictional building across 8th Avenue exit south of W 41st St (no real address)",
-    bin: null,
-    bbl: null,
-    tenants: [],
-    formerTenants: [],
-    block: "8th Avenue exit south of W 41st St",
-    heightM: 91.8,
-    heightFt: 301.18,
-    heightSource: "estimated",
-    footprintAreaM2: 731.52,
-    yearBuilt: null,
-    buildingClass: null,
-    floors: null,
-    color: "#84929c",
-    footprint: [
-      { outer: [[-289.54, 93.65], [-259.06, 93.65], [-259.06, 117.65], [-289.54, 117.65]], holes: [] },
-    ],
-    notes: ["FICTIONAL building invented for Brave Square: the closed grid terminates the street here, so this facade seals the 8th Avenue exit south of W 41st St.","It has no real tenants, address, BIN or BBL. Height is contextual (median of nearby real buildings, varied deterministically).","Refinement: give it a plausible facade/signage, or replace it with an extension of a neighbouring real building."],
-  },
-
-/**
  * Gap-filler sealing 7th Avenue exit south of W 41st St — Fictional building
  * across 7th Avenue exit south of W 41st St (no real address)
  *
@@ -113,64 +65,15 @@ export const buildings: BuildingRecord[] = [
     heightM: 37.83,
     heightFt: 124.11,
     heightSource: "estimated",
-    footprintAreaM2: 731.52,
+    footprintAreaM2: 1557.53,
     yearBuilt: null,
     buildingClass: null,
     floors: null,
     color: "#7d8a96",
     footprint: [
-      { outer: [[-15.24, 93.65], [15.24, 93.65], [15.24, 117.65], [-15.24, 117.65]], holes: [] },
+      { outer: [[-15.24, 93.9], [15.24, 93.9], [15.24, 145], [-15.24, 145]], holes: [] },
     ],
     notes: ["FICTIONAL building invented for Brave Square: the closed grid terminates the street here, so this facade seals the 7th Avenue exit south of W 41st St.","It has no real tenants, address, BIN or BBL. Height is contextual (median of nearby real buildings, varied deterministically).","Refinement: give it a plausible facade/signage, or replace it with an extension of a neighbouring real building."],
-  },
-
-/**
- * Gap-filler sealing 6th Avenue (Avenue of the Americas) exit south of W 41st
- * St — Fictional building across 6th Avenue (Avenue of the Americas) exit
- * south of W 41st St (no real address)
- *
- * Zone: gap-filler (fictional, seals a street exit)
- * Location: 6th Avenue (Avenue of the Americas) exit south of W 41st St
- * Roof height: 21.6 m (70.87 ft, estimated)
- * Footprint area: 731.52 m²
- * Tenants: none — fictional building, no real tenants.
- *
- * Notes:
- *   - FICTIONAL building invented for Brave Square: the closed grid terminates
- *     the street here, so this facade seals the 6th Avenue (Avenue of the
- *     Americas) exit south of W 41st St.
- *   - It has no real tenants, address, BIN or BBL. Height is contextual
- *     (median of nearby real buildings, varied deterministically).
- *   - Refinement: give it a plausible facade/signage, or replace it with an
- *     extension of a neighbouring real building.
- *
- * Source: invented by scripts/fetch-building-data.ts (gap-filler).
- * Generated file — do not hand-edit. Curated name/tenant changes go in
- * src/buildings/overrides.ts, then re-run `npm run data:buildings`.
- */
-  {
-    id: "gap-6th-ave-south-of-41st",
-    zone: "gap-filler",
-    source: "fictional-gap-filler",
-    name: "Gap-filler sealing 6th Avenue (Avenue of the Americas) exit south of W 41st St",
-    address: "Fictional building across 6th Avenue (Avenue of the Americas) exit south of W 41st St (no real address)",
-    bin: null,
-    bbl: null,
-    tenants: [],
-    formerTenants: [],
-    block: "6th Avenue (Avenue of the Americas) exit south of W 41st St",
-    heightM: 21.6,
-    heightFt: 70.87,
-    heightSource: "estimated",
-    footprintAreaM2: 731.52,
-    yearBuilt: null,
-    buildingClass: null,
-    floors: null,
-    color: "#8a96a0",
-    footprint: [
-      { outer: [[258.66, 93.65], [289.14, 93.65], [289.14, 117.65], [258.66, 117.65]], holes: [] },
-    ],
-    notes: ["FICTIONAL building invented for Brave Square: the closed grid terminates the street here, so this facade seals the 6th Avenue (Avenue of the Americas) exit south of W 41st St.","It has no real tenants, address, BIN or BBL. Height is contextual (median of nearby real buildings, varied deterministically).","Refinement: give it a plausible facade/signage, or replace it with an extension of a neighbouring real building."],
   },
 
 /**
@@ -210,13 +113,13 @@ export const buildings: BuildingRecord[] = [
     heightM: 72.06,
     heightFt: 236.42,
     heightSource: "estimated",
-    footprintAreaM2: 585.19,
+    footprintAreaM2: 1618.63,
     yearBuilt: null,
     buildingClass: null,
     floors: null,
     color: "#8a96a0",
     footprint: [
-      { outer: [[72.6, 90.54], [96.31, 96.24], [90.69, 119.58], [66.99, 113.87]], holes: [] },
+      { outer: [[63.06, 94.84], [95.04, 94.4], [107.37, 145], [75.2, 145]], holes: [] },
     ],
     notes: ["FICTIONAL building invented for Brave Square: the closed grid terminates the street here, so this facade seals the Broadway exit south of W 41st St.","It has no real tenants, address, BIN or BBL. Height is contextual (median of nearby real buildings, varied deterministically).","Refinement: give it a plausible facade/signage, or replace it with an extension of a neighbouring real building."],
   },

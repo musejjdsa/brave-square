@@ -29,54 +29,6 @@ import type { BuildingRecord } from '../types.ts';
  */
 export const buildings: BuildingRecord[] = [
 /**
- * Gap-filler sealing 8th Avenue exit north of W 48th St — Fictional building
- * across 8th Avenue exit north of W 48th St (no real address)
- *
- * Zone: gap-filler (fictional, seals a street exit)
- * Location: 8th Avenue exit north of W 48th St
- * Roof height: 17.28 m (56.69 ft, estimated)
- * Footprint area: 731.52 m²
- * Tenants: none — fictional building, no real tenants.
- *
- * Notes:
- *   - FICTIONAL building invented for Brave Square: the closed grid terminates
- *     the street here, so this facade seals the 8th Avenue exit north of W
- *     48th St.
- *   - It has no real tenants, address, BIN or BBL. Height is contextual
- *     (median of nearby real buildings, varied deterministically).
- *   - Refinement: give it a plausible facade/signage, or replace it with an
- *     extension of a neighbouring real building.
- *
- * Source: invented by scripts/fetch-building-data.ts (gap-filler).
- * Generated file — do not hand-edit. Curated name/tenant changes go in
- * src/buildings/overrides.ts, then re-run `npm run data:buildings`.
- */
-  {
-    id: "gap-8th-ave-north-of-48th",
-    zone: "gap-filler",
-    source: "fictional-gap-filler",
-    name: "Gap-filler sealing 8th Avenue exit north of W 48th St",
-    address: "Fictional building across 8th Avenue exit north of W 48th St (no real address)",
-    bin: null,
-    bbl: null,
-    tenants: [],
-    formerTenants: [],
-    block: "8th Avenue exit north of W 48th St",
-    heightM: 17.28,
-    heightFt: 56.69,
-    heightSource: "estimated",
-    footprintAreaM2: 731.52,
-    yearBuilt: null,
-    buildingClass: null,
-    floors: null,
-    color: "#8a96a0",
-    footprint: [
-      { outer: [[-289.54, -516.04], [-259.06, -516.04], [-259.06, -492.04], [-289.54, -492.04]], holes: [] },
-    ],
-    notes: ["FICTIONAL building invented for Brave Square: the closed grid terminates the street here, so this facade seals the 8th Avenue exit north of W 48th St.","It has no real tenants, address, BIN or BBL. Height is contextual (median of nearby real buildings, varied deterministically).","Refinement: give it a plausible facade/signage, or replace it with an extension of a neighbouring real building."],
-  },
-
-/**
  * Gap-filler sealing 7th Avenue exit north of W 48th St — Fictional building
  * across 7th Avenue exit north of W 48th St (no real address)
  *
@@ -113,64 +65,15 @@ export const buildings: BuildingRecord[] = [
     heightM: 24.06,
     heightFt: 78.94,
     heightSource: "estimated",
-    footprintAreaM2: 731.52,
+    footprintAreaM2: 1597.46,
     yearBuilt: null,
     buildingClass: null,
     floors: null,
     color: "#76838f",
     footprint: [
-      { outer: [[-15.24, -516.04], [15.24, -516.04], [15.24, -492.04], [-15.24, -492.04]], holes: [] },
+      { outer: [[-15.24, -545], [15.24, -545], [15.24, -492.59], [-15.24, -492.59]], holes: [] },
     ],
     notes: ["FICTIONAL building invented for Brave Square: the closed grid terminates the street here, so this facade seals the 7th Avenue exit north of W 48th St.","It has no real tenants, address, BIN or BBL. Height is contextual (median of nearby real buildings, varied deterministically).","Refinement: give it a plausible facade/signage, or replace it with an extension of a neighbouring real building."],
-  },
-
-/**
- * Gap-filler sealing 6th Avenue (Avenue of the Americas) exit north of W 48th
- * St — Fictional building across 6th Avenue (Avenue of the Americas) exit
- * north of W 48th St (no real address)
- *
- * Zone: gap-filler (fictional, seals a street exit)
- * Location: 6th Avenue (Avenue of the Americas) exit north of W 48th St
- * Roof height: 21.39 m (70.18 ft, estimated)
- * Footprint area: 731.52 m²
- * Tenants: none — fictional building, no real tenants.
- *
- * Notes:
- *   - FICTIONAL building invented for Brave Square: the closed grid terminates
- *     the street here, so this facade seals the 6th Avenue (Avenue of the
- *     Americas) exit north of W 48th St.
- *   - It has no real tenants, address, BIN or BBL. Height is contextual
- *     (median of nearby real buildings, varied deterministically).
- *   - Refinement: give it a plausible facade/signage, or replace it with an
- *     extension of a neighbouring real building.
- *
- * Source: invented by scripts/fetch-building-data.ts (gap-filler).
- * Generated file — do not hand-edit. Curated name/tenant changes go in
- * src/buildings/overrides.ts, then re-run `npm run data:buildings`.
- */
-  {
-    id: "gap-6th-ave-north-of-48th",
-    zone: "gap-filler",
-    source: "fictional-gap-filler",
-    name: "Gap-filler sealing 6th Avenue (Avenue of the Americas) exit north of W 48th St",
-    address: "Fictional building across 6th Avenue (Avenue of the Americas) exit north of W 48th St (no real address)",
-    bin: null,
-    bbl: null,
-    tenants: [],
-    formerTenants: [],
-    block: "6th Avenue (Avenue of the Americas) exit north of W 48th St",
-    heightM: 21.39,
-    heightFt: 70.18,
-    heightSource: "estimated",
-    footprintAreaM2: 731.52,
-    yearBuilt: null,
-    buildingClass: null,
-    floors: null,
-    color: "#84929c",
-    footprint: [
-      { outer: [[258.66, -516.04], [289.14, -516.04], [289.14, -492.04], [258.66, -492.04]], holes: [] },
-    ],
-    notes: ["FICTIONAL building invented for Brave Square: the closed grid terminates the street here, so this facade seals the 6th Avenue (Avenue of the Americas) exit north of W 48th St.","It has no real tenants, address, BIN or BBL. Height is contextual (median of nearby real buildings, varied deterministically).","Refinement: give it a plausible facade/signage, or replace it with an extension of a neighbouring real building."],
   },
 
 /**
@@ -210,13 +113,13 @@ export const buildings: BuildingRecord[] = [
     heightM: 18.23,
     heightFt: 59.81,
     heightSource: "estimated",
-    footprintAreaM2: 585.19,
+    footprintAreaM2: 1893.12,
     yearBuilt: null,
     buildingClass: null,
     floors: null,
     color: "#84929c",
     footprint: [
-      { outer: [[-77.59, -517.98], [-53.89, -512.27], [-59.5, -488.94], [-83.21, -494.64]], holes: [] },
+      { outer: [[-86.1, -492.15], [-47.15, -494.11], [-56.2, -545], [-90, -545]], holes: [] },
     ],
     notes: ["FICTIONAL building invented for Brave Square: the closed grid terminates the street here, so this facade seals the Broadway exit north of W 48th St.","It has no real tenants, address, BIN or BBL. Height is contextual (median of nearby real buildings, varied deterministically).","Refinement: give it a plausible facade/signage, or replace it with an extension of a neighbouring real building."],
   },

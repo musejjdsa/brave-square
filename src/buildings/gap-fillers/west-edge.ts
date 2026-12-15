@@ -74,13 +74,13 @@ export const buildings: BuildingRecord[] = [
     heightM: 17.3,
     heightFt: 56.76,
     heightSource: "estimated",
-    footprintAreaM2: 731.52,
+    footprintAreaM2: 1667.56,
     yearBuilt: null,
     buildingClass: null,
     floors: null,
     color: "#84929c",
     footprint: [
-      { outer: [[-313.54, -15.24], [-289.54, -15.24], [-289.54, 15.24], [-313.54, 15.24]], holes: [] },
+      { outer: [[-345, -15.24], [-290.29, -15.24], [-290.29, 15.24], [-345, 15.24]], holes: [] },
     ],
     notes: ["FICTIONAL building invented for Brave Square: the closed grid terminates the street here, so this facade seals the W 42nd St exit west of 8th Avenue.","It has no real tenants, address, BIN or BBL. Height is contextual (median of nearby real buildings, varied deterministically).","Refinement: give it a plausible facade/signage, or replace it with an extension of a neighbouring real building."],
   },
@@ -122,13 +122,13 @@ export const buildings: BuildingRecord[] = [
     heightM: 19.43,
     heightFt: 63.75,
     heightSource: "estimated",
-    footprintAreaM2: 438.96,
+    footprintAreaM2: 1007.05,
     yearBuilt: null,
     buildingClass: null,
     floors: null,
     color: "#76838f",
     footprint: [
-      { outer: [[-313.54, -94.64], [-289.54, -94.64], [-289.54, -76.35], [-313.54, -76.35]], holes: [] },
+      { outer: [[-345, -94.64], [-289.94, -94.64], [-289.94, -76.35], [-345, -76.35]], holes: [] },
     ],
     notes: ["FICTIONAL building invented for Brave Square: the closed grid terminates the street here, so this facade seals the W 43rd St exit west of 8th Avenue.","It has no real tenants, address, BIN or BBL. Height is contextual (median of nearby real buildings, varied deterministically).","Refinement: give it a plausible facade/signage, or replace it with an extension of a neighbouring real building."],
   },
@@ -170,13 +170,13 @@ export const buildings: BuildingRecord[] = [
     heightM: 18.11,
     heightFt: 59.42,
     heightSource: "estimated",
-    footprintAreaM2: 438.96,
+    footprintAreaM2: 1002.47,
     yearBuilt: null,
     buildingClass: null,
     floors: null,
     color: "#84929c",
     footprint: [
-      { outer: [[-313.54, -174.04], [-289.54, -174.04], [-289.54, -155.75], [-313.54, -155.75]], holes: [] },
+      { outer: [[-345, -174.04], [-290.19, -174.04], [-290.19, -155.75], [-345, -155.75]], holes: [] },
     ],
     notes: ["FICTIONAL building invented for Brave Square: the closed grid terminates the street here, so this facade seals the W 44th St exit west of 8th Avenue.","It has no real tenants, address, BIN or BBL. Height is contextual (median of nearby real buildings, varied deterministically).","Refinement: give it a plausible facade/signage, or replace it with an extension of a neighbouring real building."],
   },
@@ -218,13 +218,13 @@ export const buildings: BuildingRecord[] = [
     heightM: 19.26,
     heightFt: 63.19,
     heightSource: "estimated",
-    footprintAreaM2: 438.96,
+    footprintAreaM2: 1008.88,
     yearBuilt: null,
     buildingClass: null,
     floors: null,
     color: "#76838f",
     footprint: [
-      { outer: [[-313.54, -253.74], [-289.54, -253.74], [-289.54, -235.45], [-313.54, -235.45]], holes: [] },
+      { outer: [[-345, -253.74], [-289.84, -253.74], [-289.84, -235.45], [-345, -235.45]], holes: [] },
     ],
     notes: ["FICTIONAL building invented for Brave Square: the closed grid terminates the street here, so this facade seals the W 45th St exit west of 8th Avenue.","It has no real tenants, address, BIN or BBL. Height is contextual (median of nearby real buildings, varied deterministically).","Refinement: give it a plausible facade/signage, or replace it with an extension of a neighbouring real building."],
   },
@@ -266,13 +266,13 @@ export const buildings: BuildingRecord[] = [
     heightM: 19.44,
     heightFt: 63.78,
     heightSource: "estimated",
-    footprintAreaM2: 438.96,
+    footprintAreaM2: 1004.3,
     yearBuilt: null,
     buildingClass: null,
     floors: null,
     color: "#8a96a0",
     footprint: [
-      { outer: [[-313.54, -333.64], [-289.54, -333.64], [-289.54, -315.35], [-313.54, -315.35]], holes: [] },
+      { outer: [[-345, -333.64], [-290.09, -333.64], [-290.09, -315.35], [-345, -315.35]], holes: [] },
     ],
     notes: ["FICTIONAL building invented for Brave Square: the closed grid terminates the street here, so this facade seals the W 46th St exit west of 8th Avenue.","It has no real tenants, address, BIN or BBL. Height is contextual (median of nearby real buildings, varied deterministically).","Refinement: give it a plausible facade/signage, or replace it with an extension of a neighbouring real building."],
   },
@@ -314,62 +314,15 @@ export const buildings: BuildingRecord[] = [
     heightM: 16.74,
     heightFt: 54.92,
     heightSource: "estimated",
-    footprintAreaM2: 438.96,
+    footprintAreaM2: 1007.96,
     yearBuilt: null,
     buildingClass: null,
     floors: null,
     color: "#7d8a96",
     footprint: [
-      { outer: [[-313.54, -412.54], [-289.54, -412.54], [-289.54, -394.25], [-313.54, -394.25]], holes: [] },
+      { outer: [[-345, -412.54], [-289.89, -412.54], [-289.89, -394.25], [-345, -394.25]], holes: [] },
     ],
     notes: ["FICTIONAL building invented for Brave Square: the closed grid terminates the street here, so this facade seals the W 47th St exit west of 8th Avenue.","It has no real tenants, address, BIN or BBL. Height is contextual (median of nearby real buildings, varied deterministically).","Refinement: give it a plausible facade/signage, or replace it with an extension of a neighbouring real building."],
   },
 
-/**
- * Gap-filler sealing W 48th St exit west of 8th Avenue — Fictional building
- * across W 48th St exit west of 8th Avenue (no real address)
- *
- * Zone: gap-filler (fictional, seals a street exit)
- * Location: W 48th St exit west of 8th Avenue
- * Roof height: 16.92 m (55.51 ft, estimated)
- * Footprint area: 438.96 m²
- * Tenants: none — fictional building, no real tenants.
- *
- * Notes:
- *   - FICTIONAL building invented for Brave Square: the closed grid terminates
- *     the street here, so this facade seals the W 48th St exit west of 8th
- *     Avenue.
- *   - It has no real tenants, address, BIN or BBL. Height is contextual
- *     (median of nearby real buildings, varied deterministically).
- *   - Refinement: give it a plausible facade/signage, or replace it with an
- *     extension of a neighbouring real building.
- *
- * Source: invented by scripts/fetch-building-data.ts (gap-filler).
- * Generated file — do not hand-edit. Curated name/tenant changes go in
- * src/buildings/overrides.ts, then re-run `npm run data:buildings`.
- */
-  {
-    id: "gap-w48th-west-of-8th",
-    zone: "gap-filler",
-    source: "fictional-gap-filler",
-    name: "Gap-filler sealing W 48th St exit west of 8th Avenue",
-    address: "Fictional building across W 48th St exit west of 8th Avenue (no real address)",
-    bin: null,
-    bbl: null,
-    tenants: [],
-    formerTenants: [],
-    block: "W 48th St exit west of 8th Avenue",
-    heightM: 16.92,
-    heightFt: 55.51,
-    heightSource: "estimated",
-    footprintAreaM2: 438.96,
-    yearBuilt: null,
-    buildingClass: null,
-    floors: null,
-    color: "#84929c",
-    footprint: [
-      { outer: [[-313.54, -492.04], [-289.54, -492.04], [-289.54, -473.75], [-313.54, -473.75]], holes: [] },
-    ],
-    notes: ["FICTIONAL building invented for Brave Square: the closed grid terminates the street here, so this facade seals the W 48th St exit west of 8th Avenue.","It has no real tenants, address, BIN or BBL. Height is contextual (median of nearby real buildings, varied deterministically).","Refinement: give it a plausible facade/signage, or replace it with an extension of a neighbouring real building."],
-  },
 ];

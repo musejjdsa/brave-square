@@ -41,54 +41,6 @@ import type { BuildingRecord } from '../types.ts';
  */
 export const buildings: BuildingRecord[] = [
 /**
- * Gap-filler sealing W 41st St exit east of 6th Avenue — Fictional building
- * across W 41st St exit east of 6th Avenue (no real address)
- *
- * Zone: gap-filler (fictional, seals a street exit)
- * Location: W 41st St exit east of 6th Avenue
- * Roof height: 15.48 m (50.79 ft, estimated)
- * Footprint area: 438.96 m²
- * Tenants: none — fictional building, no real tenants.
- *
- * Notes:
- *   - FICTIONAL building invented for Brave Square: the closed grid terminates
- *     the street here, so this facade seals the W 41st St exit east of 6th
- *     Avenue.
- *   - It has no real tenants, address, BIN or BBL. Height is contextual
- *     (median of nearby real buildings, varied deterministically).
- *   - Refinement: give it a plausible facade/signage, or replace it with an
- *     extension of a neighbouring real building.
- *
- * Source: invented by scripts/fetch-building-data.ts (gap-filler).
- * Generated file — do not hand-edit. Curated name/tenant changes go in
- * src/buildings/overrides.ts, then re-run `npm run data:buildings`.
- */
-  {
-    id: "gap-w41st-east-of-6th",
-    zone: "gap-filler",
-    source: "fictional-gap-filler",
-    name: "Gap-filler sealing W 41st St exit east of 6th Avenue",
-    address: "Fictional building across W 41st St exit east of 6th Avenue (no real address)",
-    bin: null,
-    bbl: null,
-    tenants: [],
-    formerTenants: [],
-    block: "W 41st St exit east of 6th Avenue",
-    heightM: 15.48,
-    heightFt: 50.79,
-    heightSource: "estimated",
-    footprintAreaM2: 438.96,
-    yearBuilt: null,
-    buildingClass: null,
-    floors: null,
-    color: "#84929c",
-    footprint: [
-      { outer: [[289.14, 75.36], [313.14, 75.36], [313.14, 93.65], [289.14, 93.65]], holes: [] },
-    ],
-    notes: ["FICTIONAL building invented for Brave Square: the closed grid terminates the street here, so this facade seals the W 41st St exit east of 6th Avenue.","It has no real tenants, address, BIN or BBL. Height is contextual (median of nearby real buildings, varied deterministically).","Refinement: give it a plausible facade/signage, or replace it with an extension of a neighbouring real building."],
-  },
-
-/**
  * Gap-filler sealing W 42nd St exit east of 6th Avenue — Fictional building
  * across W 42nd St exit east of 6th Avenue (no real address)
  *
@@ -125,13 +77,13 @@ export const buildings: BuildingRecord[] = [
     heightM: 20.52,
     heightFt: 67.32,
     heightSource: "estimated",
-    footprintAreaM2: 731.52,
+    footprintAreaM2: 723.9,
     yearBuilt: null,
     buildingClass: null,
     floors: null,
     color: "#84929c",
     footprint: [
-      { outer: [[289.14, -15.24], [313.14, -15.24], [313.14, 15.24], [289.14, 15.24]], holes: [] },
+      { outer: [[289.39, -15.24], [313.14, -15.24], [313.14, 15.24], [289.39, 15.24]], holes: [] },
     ],
     notes: ["FICTIONAL building invented for Brave Square: the closed grid terminates the street here, so this facade seals the W 42nd St exit east of 6th Avenue.","It has no real tenants, address, BIN or BBL. Height is contextual (median of nearby real buildings, varied deterministically).","Refinement: give it a plausible facade/signage, or replace it with an extension of a neighbouring real building."],
   },
@@ -173,13 +125,13 @@ export const buildings: BuildingRecord[] = [
     heightM: 44.32,
     heightFt: 145.41,
     heightSource: "estimated",
-    footprintAreaM2: 438.96,
+    footprintAreaM2: 429.81,
     yearBuilt: null,
     buildingClass: null,
     floors: null,
     color: "#76838f",
     footprint: [
-      { outer: [[289.14, -94.64], [313.14, -94.64], [313.14, -76.35], [289.14, -76.35]], holes: [] },
+      { outer: [[289.64, -94.64], [313.14, -94.64], [313.14, -76.35], [289.64, -76.35]], holes: [] },
     ],
     notes: ["FICTIONAL building invented for Brave Square: the closed grid terminates the street here, so this facade seals the W 43rd St exit east of 6th Avenue.","It has no real tenants, address, BIN or BBL. Height is contextual (median of nearby real buildings, varied deterministically).","Refinement: give it a plausible facade/signage, or replace it with an extension of a neighbouring real building."],
   },
@@ -221,13 +173,13 @@ export const buildings: BuildingRecord[] = [
     heightM: 40.45,
     heightFt: 132.71,
     heightSource: "estimated",
-    footprintAreaM2: 438.96,
+    footprintAreaM2: 1007.96,
     yearBuilt: null,
     buildingClass: null,
     floors: null,
     color: "#84929c",
     footprint: [
-      { outer: [[289.14, -174.04], [313.14, -174.04], [313.14, -155.75], [289.14, -155.75]], holes: [] },
+      { outer: [[289.89, -174.04], [345, -174.04], [345, -155.75], [289.89, -155.75]], holes: [] },
     ],
     notes: ["FICTIONAL building invented for Brave Square: the closed grid terminates the street here, so this facade seals the W 44th St exit east of 6th Avenue.","It has no real tenants, address, BIN or BBL. Height is contextual (median of nearby real buildings, varied deterministically).","Refinement: give it a plausible facade/signage, or replace it with an extension of a neighbouring real building."],
   },
@@ -269,13 +221,13 @@ export const buildings: BuildingRecord[] = [
     heightM: 46.62,
     heightFt: 152.95,
     heightSource: "estimated",
-    footprintAreaM2: 438.96,
+    footprintAreaM2: 1014.36,
     yearBuilt: null,
     buildingClass: null,
     floors: null,
     color: "#76838f",
     footprint: [
-      { outer: [[289.14, -253.74], [313.14, -253.74], [313.14, -235.45], [289.14, -235.45]], holes: [] },
+      { outer: [[289.54, -253.74], [345, -253.74], [345, -235.45], [289.54, -235.45]], holes: [] },
     ],
     notes: ["FICTIONAL building invented for Brave Square: the closed grid terminates the street here, so this facade seals the W 45th St exit east of 6th Avenue.","It has no real tenants, address, BIN or BBL. Height is contextual (median of nearby real buildings, varied deterministically).","Refinement: give it a plausible facade/signage, or replace it with an extension of a neighbouring real building."],
   },
@@ -317,13 +269,13 @@ export const buildings: BuildingRecord[] = [
     heightM: 20.77,
     heightFt: 68.14,
     heightSource: "estimated",
-    footprintAreaM2: 438.96,
+    footprintAreaM2: 1009.79,
     yearBuilt: null,
     buildingClass: null,
     floors: null,
     color: "#8a96a0",
     footprint: [
-      { outer: [[289.14, -333.64], [313.14, -333.64], [313.14, -315.35], [289.14, -315.35]], holes: [] },
+      { outer: [[289.79, -333.64], [345, -333.64], [345, -315.35], [289.79, -315.35]], holes: [] },
     ],
     notes: ["FICTIONAL building invented for Brave Square: the closed grid terminates the street here, so this facade seals the W 46th St exit east of 6th Avenue.","It has no real tenants, address, BIN or BBL. Height is contextual (median of nearby real buildings, varied deterministically).","Refinement: give it a plausible facade/signage, or replace it with an extension of a neighbouring real building."],
   },
@@ -365,62 +317,15 @@ export const buildings: BuildingRecord[] = [
     heightM: 22.69,
     heightFt: 74.44,
     heightSource: "estimated",
-    footprintAreaM2: 438.96,
+    footprintAreaM2: 1016.19,
     yearBuilt: null,
     buildingClass: null,
     floors: null,
     color: "#7d8a96",
     footprint: [
-      { outer: [[289.14, -412.54], [313.14, -412.54], [313.14, -394.25], [289.14, -394.25]], holes: [] },
+      { outer: [[289.44, -412.54], [345, -412.54], [345, -394.25], [289.44, -394.25]], holes: [] },
     ],
     notes: ["FICTIONAL building invented for Brave Square: the closed grid terminates the street here, so this facade seals the W 47th St exit east of 6th Avenue.","It has no real tenants, address, BIN or BBL. Height is contextual (median of nearby real buildings, varied deterministically).","Refinement: give it a plausible facade/signage, or replace it with an extension of a neighbouring real building."],
   },
 
-/**
- * Gap-filler sealing W 48th St exit east of 6th Avenue — Fictional building
- * across W 48th St exit east of 6th Avenue (no real address)
- *
- * Zone: gap-filler (fictional, seals a street exit)
- * Location: W 48th St exit east of 6th Avenue
- * Roof height: 23.27 m (76.35 ft, estimated)
- * Footprint area: 438.96 m²
- * Tenants: none — fictional building, no real tenants.
- *
- * Notes:
- *   - FICTIONAL building invented for Brave Square: the closed grid terminates
- *     the street here, so this facade seals the W 48th St exit east of 6th
- *     Avenue.
- *   - It has no real tenants, address, BIN or BBL. Height is contextual
- *     (median of nearby real buildings, varied deterministically).
- *   - Refinement: give it a plausible facade/signage, or replace it with an
- *     extension of a neighbouring real building.
- *
- * Source: invented by scripts/fetch-building-data.ts (gap-filler).
- * Generated file — do not hand-edit. Curated name/tenant changes go in
- * src/buildings/overrides.ts, then re-run `npm run data:buildings`.
- */
-  {
-    id: "gap-w48th-east-of-6th",
-    zone: "gap-filler",
-    source: "fictional-gap-filler",
-    name: "Gap-filler sealing W 48th St exit east of 6th Avenue",
-    address: "Fictional building across W 48th St exit east of 6th Avenue (no real address)",
-    bin: null,
-    bbl: null,
-    tenants: [],
-    formerTenants: [],
-    block: "W 48th St exit east of 6th Avenue",
-    heightM: 23.27,
-    heightFt: 76.35,
-    heightSource: "estimated",
-    footprintAreaM2: 438.96,
-    yearBuilt: null,
-    buildingClass: null,
-    floors: null,
-    color: "#84929c",
-    footprint: [
-      { outer: [[289.14, -492.04], [313.14, -492.04], [313.14, -473.75], [289.14, -473.75]], holes: [] },
-    ],
-    notes: ["FICTIONAL building invented for Brave Square: the closed grid terminates the street here, so this facade seals the W 48th St exit east of 6th Avenue.","It has no real tenants, address, BIN or BBL. Height is contextual (median of nearby real buildings, varied deterministically).","Refinement: give it a plausible facade/signage, or replace it with an extension of a neighbouring real building."],
-  },
 ];
