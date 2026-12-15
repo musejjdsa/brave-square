@@ -508,5 +508,60 @@ export class OneTimesSquare extends SceneComponent {
     ballGlow.name = 'bin-1022581-ball-core';
     ballGlow.position.set(cx, H + 16, cz);
     this.group.add(ballGlow);
+
+    // ---- Guidance from Sampson's stylized example ----
+    // Canvas screen art with composed graphics + real signage text.
+    const screenArt = (name: string, w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) => {
+      if (typeof document === 'undefined') return new THREE.MeshBasicMaterial({ color: 0x18222c });
+      const canvas = document.createElement('canvas');
+      canvas.width = 512; canvas.height = Math.round(512 * h / w);
+      const ctx = canvas.getContext('2d')!;
+      draw(ctx);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return new THREE.MeshBasicMaterial({ map: tex });
+    };
+    const heroArt = screenArt('hero', 11, 62, (c) => {
+      const g = c.createLinearGradient(0, 0, 0, c.canvas.height);
+      g.addColorStop(0, '#101820'); g.addColorStop(1, '#1d3a4d');
+      c.fillStyle = g; c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+      c.fillStyle = '#ffffff'; c.font = 'bold 54px system-ui';
+      c.fillText('one', 36, 90); c.fillText('times', 36, 150); c.fillText('square', 36, 210);
+      c.fillStyle = '#d92323'; c.beginPath();
+      c.arc(256, c.canvas.height * 0.55, 120, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#ffffff'; c.font = 'bold 44px system-ui';
+      c.fillText('RESERVE', 36, c.canvas.height - 160);
+      c.fillText('NOW', 36, c.canvas.height - 105);
+    });
+    const heroArtMesh = new THREE.Mesh(new THREE.PlaneGeometry(10.4, 61), heroArt);
+    heroArtMesh.name = 'bin-1022581-hero-art';
+    heroArtMesh.position.set(27.5, 52, -13.38);
+    this.group.add(heroArtMesh);
+    // North terrace slab (17th floor) + deck space truss.
+    const terrace = new THREE.Mesh(new THREE.BoxGeometry(16, 0.6, 22),
+      new THREE.MeshStandardMaterial({ color: 0xc9c6bf, roughness: 0.8 }));
+    terrace.name = 'bin-1022581-north-terrace';
+    terrace.position.set(20, 66.5, -52);
+    this.group.add(terrace);
+    const trussStruts: THREE.Matrix4[] = [];
+    for (let i = 0; i <= 8; i++) {
+      trussStruts.push(m4(12.5 + i * 1.9, deckY - 3.4, -66));
+      trussStruts.push(m4(12.5 + i * 1.9, deckY - 3.4, -44));
+    }
+    instanced('bin-1022581-deck-truss', new THREE.BoxGeometry(0.28, 5.5, 0.28),
+      new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: 0.45, metalness: 0.45 }),
+      trussStruts);
+    // Year numerals under ball.
+    const numerals = new THREE.Mesh(new THREE.BoxGeometry(9, 2.2, 0.4),
+      new THREE.MeshBasicMaterial({ color: 0xffe3a0 }));
+    numerals.name = 'bin-1022581-year-numerals';
+    numerals.position.set(cx, H + 3.2, cz + 6.5);
+    this.group.add(numerals);
+    // Correct ticker heights: blue 4ft base ticker, green 3ft marquee.
+    const blueTicker = new THREE.Mesh(new THREE.BoxGeometry(19.5, 1.2, 0.4),
+      new THREE.MeshBasicMaterial({ color: 0x1b3fae }));
+    blueTicker.name = 'bin-1022581-ticker-blue';
+    blueTicker.position.set(23.6, 5.9, -13.8);
+    this.group.add(blueTicker);
   }
 }
