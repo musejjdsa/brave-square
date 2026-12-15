@@ -296,3 +296,51 @@ test('sidewalks stay clear and no real building sits in a roadway', () => {
     }
   }
 });
+
+test('fly mode: surface heights, roof collision and gravity landing', async () => {
+  const { fallStep } = await import(
+    '../src/player/FirstPersonController.ts'
+  );
+  const collision = new CollisionWorld(ALL_BUILDINGS);
+  // Street level at spawn; One Times Square roof at its centroid.
+  assert.equal(collision.surfaceHeightAt(SPAWN.x, SPAWN.z), 0);
+  const oneTimesSquare = byBin('1022581')!;
+  const centroid = footprintCentroid(oneTimesSquare.footprint);
+  assert.equal(
+    collision.surfaceHeightAt(centroid.x, centroid.z),
+    oneTimesSquare.heightM,
+  );
+  // At street level the building blocks; standing on its roof it does not,
+  // but a taller neighbour still would (checked via feetY just below roof).
+  assert.ok(collision.collides(centroid.x, centroid.z, 0.35, 0));
+  assert.ok(
+    !collision.collides(centroid.x, centroid.z, 0.35, oneTimesSquare.heightM),
+  );
+  assert.ok(
+    collision.collides(
+      centroid.x,
+      centroid.z,
+      0.35,
+      oneTimesSquare.heightM - 5,
+    ),
+  );
+  // Gravity: falls, accelerates, lands exactly on the surface.
+  let y = 150;
+  let vy = 0;
+  let landed = false;
+  for (let i = 0; i < 600 && !landed; i++) {
+    const next = fallStep(y, vy, oneTimesSquare.heightM, 1 / 60);
+    y = next.y;
+    vy = next.vy;
+    landed = next.landed;
+  }
+  assert.ok(landed);
+  assert.equal(y, oneTimesSquare.heightM);
+  assert.equal(vy, 0);
+  // Already at/below surface: snaps to it (roof walking, step-ups).
+  assert.deepEqual(fallStep(10, -20, 12, 1 / 60), {
+    y: 12,
+    vy: 0,
+    landed: true,
+  });
+});
