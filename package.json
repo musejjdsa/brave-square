@@ -1,0 +1,29 @@
+{
+  "name": "brave-square",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "First-person Three.js exploration demo of Times Square (41st-48th St, 6th-8th Ave + Broadway), built from NYC Open Data building footprints.",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "build:preview": "tsc --noEmit && vite build --config vite.preview.config.ts && node scripts/rename-preview.ts",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.ts",
+    "data:buildings": "node scripts/fetch-building-data.ts"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}
