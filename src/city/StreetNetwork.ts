@@ -1,0 +1,217 @@
+import * as THREE from 'three';
+import { SceneComponent } from '../core/SceneComponent.ts';
+import {
+  AVENUES,
+  BROADWAY,
+  BROADWAY_CENTRELINE,
+  CROSS_STREETS,
+  RING_BOUNDS,
+  broadwayXAtZ,
+} from './grid.ts';
+import type { Vec2 } from './grid.ts';
+
+const ASPHALT = new THREE.MeshLambertMaterial({ color: 0x3a3d40 });
+const PLAZA = new THREE.MeshLambertMaterial({ color: 0xc9b8a3 });
+const MARKING = new THREE.MeshBasicMaterial({
+  color: 0xf2f2ea,
+  transparent: true,
+  opacity: 0.75,
+});
+
+/** Flat polygon (in grid x/z) as a ground mesh at height y. */
+const flatPolygon = (
+  points: readonly Vec2[],
+  material: THREE.Material,
+  y: number,
+): THREE.Mesh => {
+  const shape = new THREE.Shape(
+    points.map((p) => new THREE.Vector2(p.x, -p.z)),
+  );
+  const geometry = new THREE.ShapeGeometry(shape);
+  geometry.rotateX(-Math.PI / 2);
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.y = y;
+  return mesh;
+};
+
+/** Ribbon of given width along a polyline. */
+const ribbon = (
+  points: readonly Vec2[],
+  width: number,
+  material: THREE.Material,
+  y: number,
+): THREE.Mesh => {
+  const left: Vec2[] = [];
+  const right: Vec2[] = [];
+  for (let i = 0; i < points.length; i++) {
+    const prev = points[Math.max(0, i - 1)]!;
+    const next = points[Math.min(points.length - 1, i + 1)]!;
+    const dx = next.x - prev.x;
+    const dz = next.z - prev.z;
+    const length = Math.hypot(dx, dz) || 1;
+    const nx = (-dz / length) * (width / 2);
+    const nz = (dx / length) * (width / 2);
+    left.push({ x: points[i]!.x + nx, z: points[i]!.z + nz });
+    right.push({ x: points[i]!.x - nx, z: points[i]!.z - nz });
+  }
+  return flatPolygon([...left, ...right.reverse()], material, y);
+};
+
+const rect = (
+  cx: number,
+  cz: number,
+  width: number,
+  depth: number,
+  material: THREE.Material,
+  y: number,
+): THREE.Mesh => {
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), material);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.set(cx, y, cz);
+  return mesh;
+};
+
+/**
+ * Roads and pedestrian plazas. Avenues/cross streets are ribbons at their
+ * measured centrelines and CSCL roadway widths. Broadway is asphalt south
+ * of 42nd and north of 47th; between 42nd–47th it is the pedestrian bowtie
+ * (two plaza triangles between Broadway and 7th Ave, meeting at 45th).
+ */
+export class StreetNetwork extends SceneComponent {
+  constructor() {
+    super('streets');
+    const extentNorth = RING_BOUNDS.north - 120;
+    const extentSouth = RING_BOUNDS.south + 120;
+    const extentWest = RING_BOUNDS.west - 120;
+    const extentEast = RING_BOUNDS.east + 120;
+
+    for (const avenue of AVENUES) {
+      this.group.add(
+        rect(
+          avenue.x,
+          (extentNorth + extentSouth) / 2,
+          avenue.roadwayWidth,
+          extentSouth - extentNorth,
+          ASPHALT,
+          0.02,
+        ),
+      );
+    }
+    for (const street of CROSS_STREETS) {
+      this.group.add(
+        rect(
+          (extentWest + extentEast) / 2,
+          street.z,
+          extentEast - extentWest,
+          street.roadwayWidth,
+          ASPHALT,
+          0.025,
+        ),
+      );
+    }
+
+    // Broadway asphalt outside the pedestrian bowtie.
+    const southPoints = BROADWAY_CENTRELINE.filter((p) => p.z >= -10);
+    const northPoints = BROADWAY_CENTRELINE.filter((p) => p.z <= -390);
+    this.group.add(ribbon(southPoints, BROADWAY.roadwayWidth, ASPHALT, 0.03));
+    this.group.add(ribbon(northPoints, BROADWAY.roadwayWidth, ASPHALT, 0.03));
+
+    // Pedestrian plazas: 42nd–45th (Broadway east of 7th) and
+    // 45th–47th (Broadway west of 7th). 7th Ave roadway edge is the
+    // plaza boundary on the avenue side.
+    const seventhHalfRoad = AVENUES.find((a) => a.label === '7th')!.roadwayWidth / 2;
+    const plazaSouth: Vec2[] = [
+      { x: seventhHalfRoad, z: 0 },
+      { x: broadwayXAtZ(0) + BROADWAY.roadwayWidth / 2, z: 0 },
+      { x: broadwayXAtZ(-85.5) + BROADWAY.roadwayWidth / 2, z: -85.5 },
+      { x: broadwayXAtZ(-164.9) + BROADWAY.roadwayWidth / 2, z: -164.9 },
+      { x: seventhHalfRoad, z: -244.6 },
+    ];
+    const plazaNorth: Vec2[] = [
+      { x: -seventhHalfRoad, z: -244.6 },
+      { x: broadwayXAtZ(-324.5) - BROADWAY.roadwayWidth / 2, z: -324.5 },
+      { x: broadwayXAtZ(-403.4) - BROADWAY.roadwayWidth / 2, z: -403.4 },
+      { x: -seventhHalfRoad, z: -403.4 },
+    ];
+    this.group.add(flatPolygon(plazaSouth, PLAZA, 0.035));
+    this.group.add(flatPolygon(plazaNorth, PLAZA, 0.035));
+    // Broadway's own roadway bed through the bowtie is pedestrian too.
+    const bowtiePoints = BROADWAY_CENTRELINE.filter(
+      (p) => p.z <= 0 && p.z >= -403.4,
+    );
+    this.group.add(ribbon(bowtiePoints, BROADWAY.roadwayWidth, PLAZA, 0.033));
+
+    this.#crosswalks();
+    this.#laneDashes(extentNorth, extentSouth);
+  }
+
+  /** Simple zebra crosswalks at core avenue/street intersections. */
+  #crosswalks(): void {
+    const transforms: { x: number; z: number; rotation: number }[] = [];
+    const coreAvenues = AVENUES.filter((a) => ['8th', '7th', '6th'].includes(a.label));
+    const coreStreets = CROSS_STREETS.filter((s) => s.number >= 41 && s.number <= 48);
+    for (const avenue of coreAvenues) {
+      for (const street of coreStreets) {
+        // Crossings over the avenue (north and south legs).
+        for (const leg of [-1, 1]) {
+          const z = street.z + leg * (street.roadwayWidth / 2 + 2.2);
+          const stripes = Math.floor(avenue.roadwayWidth / 2.4);
+          for (let i = 0; i < stripes; i++) {
+            transforms.push({
+              x: avenue.x - avenue.roadwayWidth / 2 + 1.2 + i * 2.4,
+              z,
+              rotation: 0,
+            });
+          }
+        }
+        // Crossings over the cross street (east and west legs).
+        for (const leg of [-1, 1]) {
+          const x = avenue.x + leg * (avenue.roadwayWidth / 2 + 2.2);
+          const stripes = Math.floor(street.roadwayWidth / 2.4);
+          for (let i = 0; i < stripes; i++) {
+            transforms.push({
+              x,
+              z: street.z - street.roadwayWidth / 2 + 1.2 + i * 2.4,
+              rotation: Math.PI / 2,
+            });
+          }
+        }
+      }
+    }
+    const geometry = new THREE.PlaneGeometry(1.1, 3.2);
+    geometry.rotateX(-Math.PI / 2);
+    const instanced = new THREE.InstancedMesh(geometry, MARKING, transforms.length);
+    const matrix = new THREE.Matrix4();
+    const quaternion = new THREE.Quaternion();
+    const up = new THREE.Vector3(0, 1, 0);
+    transforms.forEach((t, i) => {
+      quaternion.setFromAxisAngle(up, t.rotation);
+      matrix.compose(
+        new THREE.Vector3(t.x, 0.045, t.z),
+        quaternion,
+        new THREE.Vector3(1, 1, 1),
+      );
+      instanced.setMatrixAt(i, matrix);
+    });
+    this.group.add(instanced);
+  }
+
+  /** Centre-line dashes on the avenues. */
+  #laneDashes(extentNorth: number, extentSouth: number): void {
+    const positions: Vec2[] = [];
+    for (const avenue of AVENUES) {
+      for (let z = extentNorth + 4; z < extentSouth; z += 9) {
+        positions.push({ x: avenue.x, z });
+      }
+    }
+    const geometry = new THREE.PlaneGeometry(0.28, 3);
+    geometry.rotateX(-Math.PI / 2);
+    const instanced = new THREE.InstancedMesh(geometry, MARKING, positions.length);
+    const matrix = new THREE.Matrix4();
+    positions.forEach((p, i) => {
+      matrix.makeTranslation(p.x, 0.04, p.z);
+      instanced.setMatrixAt(i, matrix);
+    });
+    this.group.add(instanced);
+  }
+}
