@@ -39,6 +39,26 @@ BIN 1090889, really does sit in the bowtie).
 - Broadway: 13.7° from the avenues, east of 7th at 42nd (+52 m), crossing
   7th at 45th, west of 7th at 48th (−64 m).
 
+## Streets and sidewalks (audited 2026-12-15)
+
+Roadway widths are CSCL `streetwidth` medians; right-of-way widths are the
+standard Manhattan values (avenues 100 ft, cross streets 60 ft, W 42nd St
+100 ft, Broadway 80 ft). Nominal sidewalk width, (ROW − roadway) / 2:
+8th Ave 4.57 m, 7th/6th Ave 6.10 m, cross streets 4.11 m (42nd 6.10 m),
+Broadway 3.04 m outside the bowtie plaza. Measured clear width from the
+curb to the nearest real facade, sampled every 1 m along every core
+frontage (excluding intersections and the bowtie plaza): avenues never
+below 3.75 m, cross streets never below 2.50 m (W 47th St north side by
+701 7th Ave; every other frontage ≥ 2.75 m, most at or above nominal).
+No real building footprint intrudes into any avenue roadway. Shallow
+facade offsets of a few decimetres over the nominal building line occur
+on some frontages (footprint/centreline measurement noise and real
+arcades/canopies in the source polygons); none interrupts a sidewalk.
+Gap-fillers sit outside the core building lines and do not eat into core
+sidewalks. A regression test (`sidewalks stay clear…` in
+`tests/city.test.ts`) asserts ≥ 3.5 m avenue / ≥ 2.4 m cross-street clear
+width and zero real buildings in avenue roadways.
+
 ## Closure
 
 24 street exits (6 avenue ends, 16 cross-street ends, 2 Broadway ends).
@@ -60,7 +80,8 @@ for the CI-parity checks below.
 
 - `npm install` — OK (EBADENGINE warning only, on Node 24).
 - `npm run typecheck` (`tsc --noEmit`, strict) — pass.
-- `npm test` (`node --test tests/*.test.ts`) — **8/8 pass** on Node 24 and
+- `npm test` (`node --test tests/*.test.ts`) — **9/9 pass** (8/8 before the
+  sidewalk audit test) on Node 24 and
   Node 26. Covers registry counts, per-record validity (footprint area
   recomputed vs declared, finite coords, height > 0, unique ids), core
   centroids inside bounds/off avenue corridors, grid dimensions, Broadway
