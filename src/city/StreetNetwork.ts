@@ -167,27 +167,77 @@ export class StreetNetwork extends SceneComponent {
       const street = CROSS_STREETS.find((s) => s.number === number)!;
       return street.z + (side * street.roadwayWidth) / 2;
     };
-    const plazaSouth: Vec2[] = [
-      { x: seventhHalfRoad, z: curbZ(42, -1) },
-      {
-        x: broadwayXAtZ(curbZ(42, -1)) + BROADWAY.roadwayWidth / 2,
-        z: curbZ(42, -1),
-      },
-      { x: broadwayXAtZ(-85.5) + BROADWAY.roadwayWidth / 2, z: -85.5 },
-      { x: broadwayXAtZ(-164.9) + BROADWAY.roadwayWidth / 2, z: -164.9 },
-      { x: seventhHalfRoad, z: curbZ(45, 1) },
-    ];
-    const plazaNorth: Vec2[] = [
-      { x: -seventhHalfRoad, z: curbZ(45, -1) },
-      { x: broadwayXAtZ(-324.5) - BROADWAY.roadwayWidth / 2, z: -324.5 },
-      {
-        x: broadwayXAtZ(curbZ(47, 1)) - BROADWAY.roadwayWidth / 2,
-        z: curbZ(47, 1),
-      },
-      { x: -seventhHalfRoad, z: curbZ(47, 1) },
-    ];
-    this.group.add(flatPolygon(plazaSouth, PLAZA, 0.16));
-    this.group.add(flatPolygon(plazaNorth, PLAZA, 0.16));
+    // Clip a polygon to x >= minX (sign 1) or x <= minX (sign -1):
+    // keeps the south plaza east of 7th Ave where Broadway crosses it.
+    const clipX = (polygon: Vec2[], minX: number, sign: 1 | -1): Vec2[] => {
+      const out: Vec2[] = [];
+      for (let i = 0; i < polygon.length; i++) {
+        const current = polygon[i]!;
+        const previous = polygon[(i + polygon.length - 1) % polygon.length]!;
+        const inCurrent = sign * (current.x - minX) >= 0;
+        const inPrevious = sign * (previous.x - minX) >= 0;
+        if (inCurrent !== inPrevious) {
+          const s = (minX - previous.x) / (current.x - previous.x);
+          out.push({
+            x: minX,
+            z: previous.z + (current.z - previous.z) * s,
+          });
+        }
+        if (inCurrent) out.push(current);
+      }
+      return out;
+    };
+    // Plaza triangles are drawn per block between cross-street curbs:
+    // a single 42nd-45th polygon sheeted tan plaza surface straight
+    // across the W 43rd/W 44th roadways (likewise 46th in the north).
+    for (let number = 42; number < 45; number++) {
+      const zSouth = curbZ(number, -1);
+      const zNorth = curbZ(number + 1, 1);
+      this.group.add(
+        flatPolygon(
+          clipX(
+            [
+              { x: seventhHalfRoad, z: zSouth },
+            {
+              x: broadwayXAtZ(zSouth) + BROADWAY.roadwayWidth / 2,
+              z: zSouth,
+            },
+            {
+              x: broadwayXAtZ(zNorth) + BROADWAY.roadwayWidth / 2,
+              z: zNorth,
+            },
+              { x: seventhHalfRoad, z: zNorth },
+            ],
+            seventhHalfRoad,
+            1,
+          ),
+          PLAZA,
+          0.16,
+        ),
+      );
+    }
+    for (let number = 45; number < 47; number++) {
+      const zSouth = curbZ(number, -1);
+      const zNorth = curbZ(number + 1, 1);
+      this.group.add(
+        flatPolygon(
+          [
+            { x: -seventhHalfRoad, z: zSouth },
+            {
+              x: broadwayXAtZ(zSouth) - BROADWAY.roadwayWidth / 2,
+              z: zSouth,
+            },
+            {
+              x: broadwayXAtZ(zNorth) - BROADWAY.roadwayWidth / 2,
+              z: zNorth,
+            },
+            { x: -seventhHalfRoad, z: zNorth },
+          ],
+          PLAZA,
+          0.16,
+        ),
+      );
+    }
     // Broadway's own roadway bed through the bowtie is pedestrian too,
     // drawn per block between cross-street curbs so intersections stay
     // asphalt/crosswalk rather than raised plaza sheet.
