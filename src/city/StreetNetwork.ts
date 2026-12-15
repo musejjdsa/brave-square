@@ -114,38 +114,8 @@ export class StreetNetwork extends SceneComponent {
     // No roads beyond the closed grid: avenues/cross streets are clipped
     // to CORE_ROAD_EXTENT so edge intersections are T-shaped (L-shaped at
     // the corners), terminating at the gap-filler facades.
-    const { northZ, southZ, westX, eastX } = CORE_ROAD_EXTENT;
-    const coreAvenues = AVENUES.filter((a) =>
-      ['8th', '7th', '6th'].includes(a.label),
-    );
-    const coreStreets = CROSS_STREETS.filter(
-      (s) => s.number >= 41 && s.number <= 48,
-    );
+    const { northZ, southZ } = CORE_ROAD_EXTENT;
 
-    for (const avenue of coreAvenues) {
-      const road = rect(
-          avenue.x,
-          (northZ + southZ) / 2,
-          avenue.roadwayWidth,
-          southZ - northZ,
-          ASPHALT,
-          0.02,
-        );
-      road.name = `road-${avenue.label}-ave`;
-      this.group.add(road);
-    }
-    for (const street of coreStreets) {
-      const road = rect(
-          (westX + eastX) / 2,
-          street.z,
-          eastX - westX,
-          street.roadwayWidth,
-          ASPHALT,
-          0.03,
-        );
-      road.name = `road-w${street.number}th-st`;
-      this.group.add(road);
-    }
 
     // Broadway asphalt outside the pedestrian bowtie, clipped at the
     // far curbs of W 41st (south) and W 48th (north). End centres are
