@@ -1,0 +1,112 @@
+# Building refinement standard
+
+How to take one building from its v1 form — a single extrusion of the
+NYC Open Data footprint to roof height — to a detailed, realistic
+model. One building at a time, most recognizable first. Everything
+named, labels concise, auto-push when done.
+
+## 1. Research first
+
+- Read the building's record and comment block (`src/buildings/…`):
+  name, address, BIN/BBL, height (recorded vs estimated), floors,
+  year, class, verified tenants/former tenants, refinement notes.
+- Gather references before modelling: street-level photos from each
+  frontage (the view a player actually sees), aerial/roof views,
+  elevation drawings if published, and dated sources for signage and
+  tenants. Record sources + access dates in the record's notes.
+- Note what makes it recognizable from 50 m, 20 m, and 5 m. Spend
+  detail in that order: silhouette first, facade rhythm second,
+  ground-floor detail third, ornament last.
+- Never invent tenants, signage text, or dates. Unverified = omit or
+  label former/unrecorded, as with the v1 records.
+
+## 2. Massing (silhouette)
+
+- Replace the single extrusion with stacked tiers matching reality:
+  podium/base, shaft, setbacks, crown, parapet, spire/mast/antenna,
+  rooftop bulkheads and mechanical boxes.
+- Tier footprints derive from the real footprint (insets/offsets of
+  its polygon), so the building still sits exactly on its lot and
+  street walls stay put. Keep total height = recorded roof height;
+  spires/masts above roof are additive and noted as such.
+- Respect the closed grid: no part may overhang a roadway/sidewalk
+  unless the real building does (canopies, marquees — see §5), and
+  nothing may seal or block a street exit differently than today.
+- Collision stays footprint-based unless the refinement changes the
+  walkable outline; if it does, update collision and say so. Roof
+  height for fly/drop landing = highest walkable tier.
+
+## 3. Facade
+
+- Establish the bay rhythm: window width, pier width, floor-to-floor
+  height (derive from height ÷ floors; sanity-check 3–4.5 m typical,
+  taller for lobby/theatre/hotel ballroom floors).
+- Windows as instanced or merged geometry, or a generated texture —
+  whichever is cheaper for the count; never one mesh per window.
+  Recess or frame them enough to read at street level; vary lit/dark
+  sparingly and deterministically (seeded, not random per load).
+- Materials: real facade colour/material (brick, limestone, glass
+  curtain wall, terracotta), roof darker than walls, metal/glass
+  accents where real. Flat colours with Lambert shading are the house
+  style; no photographic textures unless they earn it.
+- Cornices, string courses, and parapet caps where they define the
+  silhouette; skip ornament invisible from the street.
+
+## 4. Signage and identity
+
+- Times Square identity is signage: billboards, LED screens, theatre
+  marquees, blade signs, tenant logos. Model the sign *structure*
+  (cabinet, frame, support) and a flat emissive-looking face.
+- Text only when verified and current (or labelled former). Prefer
+  the building/tenant name in a clean typeface over fake ad copy.
+  No real ad creative, no invented slogans.
+- Screens: static colour/gradient faces in v1 style; animation only
+  if cheap and toggleable, never at the cost of frame rate.
+
+## 5. Ground floor (player eye level)
+
+- Entrances where they really are: recessed doors, lobby glazing,
+  hotel porte-cochère, theatre box office/marquee, retail storefronts
+  with mullion rhythm.
+- Canopies/awnings/marquees at real heights (~3–5 m), named, and
+  checked against sidewalk clear width (audit minimums still hold:
+  ≥3.5 m avenues, ≥2.4 m cross streets).
+- Steps/ramps only if real; curb stepping is location-based and
+  unchanged.
+
+## 6. Roof
+
+- Parapet, bulkheads, water towers, mechanical units, setback
+  terraces — visible in fly/overview, so silhouette matters, detail
+  doesn't. Keep the roof walkable surface = top tier.
+
+## 7. Implementation shape
+
+- One refined building = one component subclassing/extending
+  `ExtrudedBuilding` (or a data-driven tier list consumed by it),
+  in its own file next to its record; grouped records split out
+  first. The record stays the source of truth for identity/metadata.
+- Every mesh named: `<id>`, `<id>-podium`, `<id>-shaft`,
+  `<id>-crown`, `<id>-sign-<slug>`, `<id>-marquee`, etc. Concise.
+- Shared materials via the existing cache; merge/instance repeated
+  geometry. Budget: a landmark may cost hundreds of draw calls only
+  if merged down; ordinary buildings should stay in single digits.
+  Whole scene must hold 60 fps on a mid phone.
+- Deterministic: seeded variation only; same build = same city.
+- Exports keep working: scene JSON, per-building JSON, and GLB all
+  include the refinement with names intact, 0 unnamed objects.
+
+## 8. Verification (before calling it done)
+
+- Typecheck + tests green (Node 26); add/extend a test if collision,
+  heights, or sidewalk clearance changed.
+- Hard-refresh build; screenshots at street level from each frontage
+  and one aerial, compared against reference photos. New filename
+  per revised shot (client caching).
+- Check: silhouette vs photos, sign text verified, no z-fighting
+  (coplanar faces offset ≥2 mm), no sidewalk encroachment, layer
+  toggles (1–4) still hide/show it with its zone, debug HUD nearest
+  building still correct, fly/drop landing on roof still works.
+- Update the record's notes: what was modelled, sources, what remains
+  simplified. Then auto-push with a narrow commit and verify the
+  Pages deploy + live demo before reporting.
