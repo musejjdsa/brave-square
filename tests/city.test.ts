@@ -385,12 +385,12 @@ test('curb stepping is location-based: roadway 0, sidewalk/plaza 0.15', async ()
   assert.equal(collision.surfaceHeightAt(SPAWN.x, SPAWN.z), 0);
 });
 
-test('Broadway bed through the bowtie is at roadway datum', async () => {
+test('Broadway walk-area through the bowtie is raised to sidewalk height', async () => {
   const { pedestrianSurfaceHeight, broadwayXAtZ, CURB_HEIGHT } = await import(
     '../src/city/grid.ts'
   );
-  assert.equal(pedestrianSurfaceHeight(broadwayXAtZ(-120), -120), 0);
-  assert.equal(pedestrianSurfaceHeight(broadwayXAtZ(-350), -350), 0);
+  assert.equal(pedestrianSurfaceHeight(broadwayXAtZ(-120), -120), CURB_HEIGHT);
+  assert.equal(pedestrianSurfaceHeight(broadwayXAtZ(-350), -350), CURB_HEIGHT);
   // Plaza triangle west of Broadway (42nd-45th) stays raised.
   assert.equal(pedestrianSurfaceHeight(15, -120), CURB_HEIGHT);
 });
