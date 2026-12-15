@@ -220,12 +220,15 @@ export const pedestrianSurfaceHeight = (x: number, z: number): number => {
       return 0;
     }
   }
-  // Broadway bed is at roadway datum along its whole length,
-  // including through the bowtie (plaza triangles beside it are raised).
+  // Broadway bed: roadway datum outside the bowtie; through the
+  // bowtie (42nd-47th) the walk-area is raised to sidewalk height.
   const broadwayOffset =
     Math.abs(x - broadwayXAtZ(z)) *
     Math.cos((BROADWAY.angleFromAvenuesDeg * Math.PI) / 180);
-  if (broadwayOffset < BROADWAY.roadwayWidth / 2) {
+  if (
+    broadwayOffset < BROADWAY.roadwayWidth / 2 &&
+    (z >= 0 || z <= -403.4)
+  ) {
     return 0;
   }
   return CURB_HEIGHT;

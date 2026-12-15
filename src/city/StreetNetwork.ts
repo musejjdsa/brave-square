@@ -10,7 +10,7 @@ import {
 import type { Vec2 } from './grid.ts';
 
 const ASPHALT = new THREE.MeshLambertMaterial({ color: 0x3a3d40 });
-const PLAZA = new THREE.MeshLambertMaterial({ color: 0xc9b8a3 });
+const PAVING = new THREE.MeshLambertMaterial({ color: 0xc4c7c0 });
 const MARKING = new THREE.MeshBasicMaterial({
   color: 0xf2f2ea,
   transparent: true,
@@ -181,115 +181,83 @@ export class StreetNetwork extends SceneComponent {
       ),
     );
 
-    // Pedestrian plazas: 42nd-45th (Broadway east of 7th) and
-    // 45th-47th (Broadway west of 7th), clipped to the cross-street
-    // curbs so plaza surface never covers a roadway (it previously ran
-    // to the 42nd/47th centrelines, laying a raised sheet over the
-    // north half of W 42nd St). 7th Ave roadway edge is the plaza
-    // boundary on the avenue side.
+    // Raised Broadway walk-area (bowtie), built as ONE continuous
+    // polygon per triangle (plaza + Broadway bed together, raised to
+    // sidewalk height) and then MASKED by subtracting each cross-
+    // street roadway band via Sutherland-Hodgman clipping. The mask
+    // cuts are the cross-street curb lines, so each street's sides
+    // stay straight and parallel with real curb faces along the cut
+    // and no wedge corners in the intersection box.
     const seventhHalfRoad = AVENUES.find((a) => a.label === '7th')!.roadwayWidth / 2;
     const curbZ = (number: number, side: -1 | 1): number => {
       const street = CROSS_STREETS.find((s) => s.number === number)!;
       return street.z + (side * street.roadwayWidth) / 2;
     };
-    // Clip a polygon to x >= minX (sign 1) or x <= minX (sign -1):
-    // keeps the south plaza east of 7th Ave where Broadway crosses it.
-    const clipX = (polygon: Vec2[], minX: number, sign: 1 | -1): Vec2[] => {
+    const halfBroadway = BROADWAY.roadwayWidth / 2;
+
+    /** Clip polygon to z <= maxZ (sign 1) or z >= minZ (sign -1). */
+    const clipZ = (polygon: Vec2[], bound: number, sign: 1 | -1): Vec2[] => {
       const out: Vec2[] = [];
       for (let i = 0; i < polygon.length; i++) {
         const current = polygon[i]!;
         const previous = polygon[(i + polygon.length - 1) % polygon.length]!;
-        const inCurrent = sign * (current.x - minX) >= 0;
-        const inPrevious = sign * (previous.x - minX) >= 0;
+        const inCurrent = sign * (bound - current.z) >= 0;
+        const inPrevious = sign * (bound - previous.z) >= 0;
         if (inCurrent !== inPrevious) {
-          const s = (minX - previous.x) / (current.x - previous.x);
+          const s = (bound - previous.z) / (current.z - previous.z);
           out.push({
-            x: minX,
-            z: previous.z + (current.z - previous.z) * s,
+            x: previous.x + (current.x - previous.x) * s,
+            z: bound,
           });
         }
         if (inCurrent) out.push(current);
       }
       return out;
     };
-    // Chamfer the Broadway-side corners of a plaza quad (vertices 1
-    // and 2) by `cut` metres along each edge: real bowtie plaza
-    // corners at cross streets are angled/rounded curb ramps, not
-    // sharp points jutting toward the intersection.
-    const chamferBroadwayCorners = (quad: Vec2[], cut = 5): Vec2[] => {
-      const out: Vec2[] = [quad[0]!];
-      for (const index of [1, 2]) {
-        const corner = quad[index]!;
-        const prev = quad[index - 1]!;
-        const next = quad[(index + 1) % quad.length]!;
-        const toward = (from: Vec2, to: Vec2): Vec2 => {
-          const length = Math.hypot(to.x - from.x, to.z - from.z) || 1;
-          const s = Math.min(cut, length / 2) / length;
-          return {
-            x: from.x + (to.x - from.x) * s,
-            z: from.z + (to.z - from.z) * s,
-          };
-        };
-        out.push(toward(corner, prev), toward(corner, next));
+    /** Mask out every cross-street band, extruding what remains. */
+    const maskedPrisms = (polygon: Vec2[], streets: number[]): void => {
+      let pieces = [polygon];
+      for (const number of streets) {
+        const zSouth = curbZ(number, 1);
+        const zNorth = curbZ(number, -1);
+        pieces = pieces.flatMap((piece) => [
+          clipZ(piece, zSouth, -1),
+          clipZ(piece, zNorth, 1),
+        ]);
       }
-      out.push(quad[3]!);
-      return out;
+      for (const piece of pieces) {
+        if (piece.length >= 3) {
+          this.group.add(prismPolygon(piece, PAVING, 0.15));
+        }
+      }
     };
-    // Plaza triangles are drawn per block between cross-street curbs:
-    // a single 42nd-45th polygon sheeted tan plaza surface straight
-    // across the W 43rd/W 44th roadways (likewise 46th in the north).
-    for (let number = 42; number < 45; number++) {
-      const zSouth = curbZ(number, -1);
-      const zNorth = curbZ(number + 1, 1);
-      this.group.add(
-        prismPolygon(
-          clipX(
-            chamferBroadwayCorners([
-              { x: seventhHalfRoad, z: zSouth },
-            {
-              x: broadwayXAtZ(zSouth) - BROADWAY.roadwayWidth / 2,
-              z: zSouth,
-            },
-            {
-              x: broadwayXAtZ(zNorth) - BROADWAY.roadwayWidth / 2,
-              z: zNorth,
-            },
-              { x: seventhHalfRoad, z: zNorth },
-            ]),
-            seventhHalfRoad,
-            1,
-          ),
-          PLAZA,
-          0.16,
-        ),
-      );
-    }
-    for (let number = 45; number < 47; number++) {
-      const zSouth = curbZ(number, -1);
-      const zNorth = curbZ(number + 1, 1);
-      this.group.add(
-        prismPolygon(
-          chamferBroadwayCorners([
-            { x: -seventhHalfRoad, z: zSouth },
-            {
-              x: broadwayXAtZ(zSouth) + BROADWAY.roadwayWidth / 2,
-              z: zSouth,
-            },
-            {
-              x: broadwayXAtZ(zNorth) + BROADWAY.roadwayWidth / 2,
-              z: zNorth,
-            },
-            { x: -seventhHalfRoad, z: zNorth },
-          ]),
-          PLAZA,
-          0.16,
-        ),
-      );
-    }
-    // Broadway's bed through the bowtie stays at roadway datum (the
-    // continuous asphalt bed above): only the plaza triangles and
-    // sidewalks are raised, so cross-street sides run straight and
-    // parallel with no raised wedge corners in the intersection.
+
+    // South triangle: 7th Ave east curb to Broadway east curb,
+    // 42nd north curb to 45th south curb.
+    const southZ0 = curbZ(42, -1);
+    const southZ1 = curbZ(45, 1);
+    maskedPrisms(
+      [
+        { x: seventhHalfRoad, z: southZ0 },
+        { x: broadwayXAtZ(southZ0) + halfBroadway, z: southZ0 },
+        { x: broadwayXAtZ(southZ1) + halfBroadway, z: southZ1 },
+        { x: seventhHalfRoad, z: southZ1 },
+      ],
+      [43, 44],
+    );
+    // North triangle: Broadway west curb to 7th Ave west curb,
+    // 45th north curb to 47th south curb.
+    const northZ0 = curbZ(45, -1);
+    const northZ1 = curbZ(47, 1);
+    maskedPrisms(
+      [
+        { x: -seventhHalfRoad, z: northZ0 },
+        { x: broadwayXAtZ(northZ0) - halfBroadway, z: northZ0 },
+        { x: broadwayXAtZ(northZ1) - halfBroadway, z: northZ1 },
+        { x: -seventhHalfRoad, z: northZ1 },
+      ],
+      [46],
+    );
 
     this.#crosswalks();
     this.#laneDashes();

@@ -62,12 +62,12 @@ const clipBroadwaySide = (polygon: Vec2[], sign: 1 | -1, min: number): Vec2[] =>
 };
 
 /** Raised prism (sidewalk slab) from a footprint polygon, top at CURB_HEIGHT. */
-const slabPrism = (polygon: Vec2[], material: THREE.Material): THREE.Mesh => {
+const slabPrism = (polygon: Vec2[], material: THREE.Material, height = CURB_HEIGHT): THREE.Mesh => {
   const shape = new THREE.Shape(
     polygon.map((p) => new THREE.Vector2(p.x, -p.z)),
   );
   const geometry = new THREE.ExtrudeGeometry(shape, {
-    depth: CURB_HEIGHT,
+    depth: height,
     bevelEnabled: false,
   });
   geometry.rotateX(-Math.PI / 2);
@@ -133,7 +133,10 @@ export class Ground extends SceneComponent {
 
     // Block slabs curb-to-curb: sidewalk + block interior at curb height,
     // sides forming the curb faces. Broadway's roadway strip is clipped
-    // out so its asphalt (and the bowtie plaza) sit in the diagonal cut.
+    // out so its asphalt sits in the diagonal cut — except through the
+    // bowtie (42nd-47th), where the raised walk-area polygon covers the
+    // bed: there slabs stay unclipped (2 mm lower, under the walk-area)
+    // so no diagonal seam/gap crosses the cross-street curb lines.
     const slabMaterial = new THREE.MeshLambertMaterial({ color: 0xc4c7c0 });
     const avenues = [...AVENUES].sort((a, b) => a.x - b.x);
     const streets = [...CROSS_STREETS].sort((a, b) => a.z - b.z);
@@ -150,12 +153,17 @@ export class Ground extends SceneComponent {
           { x: east, z: south },
           { x: west, z: south },
         ];
-        for (const piece of [
-          clipBroadwaySide(block, 1, halfBroadway),
-          clipBroadwaySide(block, -1, halfBroadway),
-        ]) {
-          if (piece.length >= 3) {
-            this.group.add(slabPrism(piece, slabMaterial));
+        const inBowtie = south <= 0 && north >= -403.4;
+        if (inBowtie) {
+          this.group.add(slabPrism(block, slabMaterial, CURB_HEIGHT - 0.002));
+        } else {
+          for (const piece of [
+            clipBroadwaySide(block, 1, halfBroadway),
+            clipBroadwaySide(block, -1, halfBroadway),
+          ]) {
+            if (piece.length >= 3) {
+              this.group.add(slabPrism(piece, slabMaterial));
+            }
           }
         }
       }
