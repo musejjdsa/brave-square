@@ -38,6 +38,10 @@ export class BraveSquareApp {
   #mode: 'walk' | 'overview' = 'walk';
   #started = false;
   #hudTimer = 0;
+  #ground!: Ground;
+  #streets!: StreetNetwork;
+  #buildingLayers: BuildingLayer[] = [];
+  #isolated = false;
   #layers = new Map<string, { group: THREE.Group; label: string }>();
   #namedCore = CORE_BUILDINGS.filter((r) => r.name).map((record) => ({
     record,
@@ -76,8 +80,8 @@ export class BraveSquareApp {
     sun.position.set(-420, 640, 260);
     this.#scene.add(hemisphere, sun);
 
-    new Ground().addTo(this.#scene);
-    new StreetNetwork().addTo(this.#scene);
+    this.#ground = new Ground().addTo(this.#scene);
+    this.#streets = new StreetNetwork().addTo(this.#scene);
     // Building-type layers, toggleable with keys 1-4 (see keydown).
     const layers: [string, string, { group: THREE.Group }][] = [
       ['core', 'Core', new BuildingLayer('core-buildings', CORE_BUILDINGS, true)],
@@ -86,6 +90,7 @@ export class BraveSquareApp {
       ['generated', 'Generated', new ProceduralCity()],
     ];
     for (const [key, label, layer] of layers) {
+      if (layer instanceof BuildingLayer) this.#buildingLayers.push(layer);
       layer.group.name = key;
       this.#scene.add(layer.group);
       this.#layers.set(key, { group: layer.group, label });
@@ -172,6 +177,8 @@ export class BraveSquareApp {
       if (layer) layer.group.visible = false;
     }
     this.#hud.setLayerState(this.#layerState());
+    const isolate = params.get('building');
+    if (isolate) this.#isolateBuilding(isolate);
     if (!params.has('x') && !params.has('z')) return;
     const num = (key: string, fallback: number): number => {
       const value = Number(params.get(key));
@@ -189,6 +196,49 @@ export class BraveSquareApp {
     }
     this.#started = true;
     this.#hud.showOverlay(false);
+  }
+
+  /**
+   * Building isolation page: ?building=<id> shows only that building
+   * (no ground, streets, neighbours, or backdrop) on a plain disc,
+   * camera framed on it — for designing/reviewing one building
+   * without obstruction. Drag to look, F to fly around it.
+   */
+  #isolateBuilding(id: string): void {
+    const building = this.#buildingLayers
+      .flatMap((layer) => layer.buildings)
+      .find((b) => b.record.id === id);
+    if (!building) return;
+    this.#isolated = true;
+    this.#ground.group.visible = false;
+    this.#streets.group.visible = false;
+    for (const layer of this.#layers.values()) layer.group.visible = true;
+    for (const other of this.#buildingLayers.flatMap((l) => l.buildings)) {
+      other.group.visible = other === building;
+    }
+    const generated = this.#layers.get('generated');
+    if (generated) generated.group.visible = false;
+    const centroid = footprintCentroid(building.record.footprint);
+    const disc = new THREE.Mesh(
+      new THREE.CircleGeometry(60, 48),
+      new THREE.MeshLambertMaterial({ color: 0xb9bcb6 }),
+    );
+    disc.name = 'isolation-disc';
+    disc.rotation.x = -Math.PI / 2;
+    disc.position.set(centroid.x, -0.01, centroid.z);
+    this.#scene.add(disc);
+    const dist = Math.max(60, building.record.heightM * 1.5);
+    this.#player.x = centroid.x;
+    this.#player.z = centroid.z + dist;
+    this.#player.y = building.record.heightM * 0.55;
+    this.#player.heading = 0;
+    this.#player.pitch = -0.08;
+    this.#player.flying = true;
+    this.#hud.setMode('fly');
+    this.#touch.setFlying(true);
+    this.#started = true;
+    this.#hud.showOverlay(false);
+    document.title = `${building.record.name ?? id} — Brave Square`;
   }
 
   /** Keys 1-4: show/hide a building-type layer (visual only). */
@@ -241,7 +291,7 @@ export class BraveSquareApp {
     const dt = Math.min(this.#clock.getDelta(), 0.05);
     if (this.#mode === 'walk') {
       if (this.#started) {
-        this.#player.update(dt, this.#collision, this.#touch.input());
+        this.#player.update(dt, this.#isolated ? new CollisionWorld([]) : this.#collision, this.#touch.input());
       }
       this.#player.applyToCamera(this.#camera);
     } else {
