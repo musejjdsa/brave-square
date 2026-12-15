@@ -5,7 +5,7 @@
  * live site serves it next to the demo. Buildings, ground and street
  * network only — no procedural backdrop, player, or HUD.
  */
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
@@ -49,6 +49,36 @@ scene.traverse((object) => {
 });
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+// Per-building JSON files mirroring the source directories:
+// public/buildings/<zone>/<id>.json, each a single-object scene the
+// editor can import, plus an index of every building file.
+const { ExtrudedBuilding } = await import('../src/city/ExtrudedBuilding.ts');
+const buildingsRoot = join(root, 'public', 'buildings');
+await rm(buildingsRoot, { recursive: true, force: true });
+const index: { id: string; name: string; zone: string; file: string }[] = [];
+for (const record of [...CORE_BUILDINGS, ...OUTSIDE_BUILDINGS, ...GAP_FILLER_BUILDINGS]) {
+  const holder = new THREE.Scene();
+  holder.name = record.name ?? record.id;
+  new ExtrudedBuilding(record, { edges: true }).addTo(holder);
+  holder.traverse((object) => {
+    if (object instanceof THREE.Mesh || object instanceof THREE.LineSegments) {
+      const flat = new THREE.BufferGeometry();
+      flat.setAttribute('position', object.geometry.getAttribute('position'));
+      const normal = object.geometry.getAttribute('normal');
+      if (normal) flat.setAttribute('normal', normal);
+      if (object.geometry.index) flat.setIndex(object.geometry.index);
+      object.geometry = flat;
+    }
+  });
+  const file = `${record.zone}/${record.id}.json`;
+  const path = join(buildingsRoot, file);
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(path, JSON.stringify(holder.toJSON()));
+  index.push({ id: record.id, name: record.name ?? record.id, zone: record.zone, file });
+}
+await writeFile(join(buildingsRoot, 'index.json'), JSON.stringify(index, null, 2));
+console.log(`Wrote ${index.length} per-building JSON files under ${buildingsRoot}`);
 const out = join(root, 'public', 'brave-square-scene.json');
 await mkdir(dirname(out), { recursive: true });
 await writeFile(out, JSON.stringify(scene.toJSON()));
