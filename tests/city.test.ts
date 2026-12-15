@@ -30,7 +30,7 @@ const byBin = (bin: string) => ALL_BUILDINGS.find((r) => r.bin === bin);
 test('registry counts are in the expected range', () => {
   assert.ok(CORE_BUILDINGS.length >= 150, `core ${CORE_BUILDINGS.length}`);
   assert.ok(OUTSIDE_BUILDINGS.length >= 450, `outside ${OUTSIDE_BUILDINGS.length}`);
-  assert.equal(GAP_FILLER_BUILDINGS.length, 23);
+  assert.equal(GAP_FILLER_BUILDINGS.length, 16); // 7 removed at Sampson direction 2026-12-15
   assert.equal(
     ALL_BUILDINGS.length,
     CORE_BUILDINGS.length + OUTSIDE_BUILDINGS.length + GAP_FILLER_BUILDINGS.length,
@@ -130,6 +130,21 @@ test('every street exit is sealed by a gap-filler or a real building', () => {
         'PABT footprint seals W 41st west of 8th Ave',
       );
       assert.ok(!fillerIds.has(id));
+    } else if (
+      [
+        'gap-w48th-west-of-8th',
+        'gap-8th-ave-north-of-48th',
+        'gap-6th-ave-north-of-48th',
+        'gap-w48th-east-of-6th',
+        'gap-w41st-east-of-6th',
+        'gap-6th-ave-south-of-41st',
+        'gap-8th-ave-south-of-41st',
+      ].includes(id)
+    ) {
+      // Removed at Sampson's direction 2026-12-15: these exits are
+      // open visually to the outside ring; boundary walls still seal
+      // movement out of the closed grid.
+      assert.ok(!fillerIds.has(id), `removed filler ${id} still present`);
     } else {
       assert.ok(fillerIds.has(id), `missing filler ${id}`);
     }
