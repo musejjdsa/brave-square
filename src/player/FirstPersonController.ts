@@ -195,14 +195,16 @@ export class FirstPersonController {
     } else {
       // Gravity: drop to the nearest surface below (street or roof).
       const surface = collision.surfaceHeightAt(this.x, this.z);
-      if (this.y > surface) {
+      if (this.y > surface + 0.3) {
         const next = fallStep(this.y, this.#vy, surface, dt);
         this.y = next.y;
         this.#vy = next.vy;
       } else {
-        // Grounded: follow the surface (e.g. stepping onto a lower roof
-        // or a small step up), so roof walking stays glued until an edge.
-        this.y = surface;
+        // Grounded: step onto/off curbs and low roofs, smoothed over
+        // ~60 ms so the camera rises/dips instead of snapping 0.15 m.
+        const delta = surface - this.y;
+        const maxStep = 2.5 * dt;
+        this.y += Math.max(-maxStep, Math.min(maxStep, delta));
         this.#vy = 0;
       }
     }
