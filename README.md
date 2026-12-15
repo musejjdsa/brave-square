@@ -41,10 +41,12 @@ npm run build:preview    # self-contained single-file preview/brave-square.html
 | Click **Play** | Pointer-lock mouse look (drag-look fallback) |
 | `W A S D` / arrows | Move (eye height 1.7 m, true scale: 1 unit = 1 m) |
 | `Shift` | Run (12 m/s; walking is 5 m/s) |
+| `F` | Toggle fly mode (WASD follows look direction, `Space` rise, `C` descend, `Shift` boost). Toggling it off drops you under gravity onto the nearest surface below — street, plaza or building roof — and you can then walk that roof until its edge |
 | `V` or `Tab` | Aerial overview (drag to orbit, wheel to zoom, WASD to pan) |
+| `` ` `` (backtick) | Toggle debug/development HUD: position (x/y/z), heading/pitch, mode, surface height below, nearest building — with a copy button for reporting issues precisely |
 | `M` | Toggle minimap |
 | `R` | Reset to spawn (7th Ave at 42nd St, looking north) |
-| Touch | Left-thumb joystick, drag right side to look, hold RUN |
+| Touch | Left-thumb joystick, drag right side to look, hold RUN, FLY button toggles fly mode (▲/▼ rise/descend while flying) |
 
 The HUD shows your nearest intersection and the nearest named building
 (with its first verified tenant, where recorded).
