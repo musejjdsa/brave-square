@@ -1,5 +1,7 @@
 /**
- * <brave-hud>: start overlay, crosshair, location readout, controls help.
+ * <brave-hud>: start overlay, crosshair, location readout, controls help,
+ * and the debug/development HUD (toggle with the backtick key) showing
+ * copyable position/heading diagnostics for reporting issues precisely.
  * Dispatches a bubbling `brave-start` event when the player clicks Play.
  */
 export class HudElement extends HTMLElement {
@@ -7,6 +9,10 @@ export class HudElement extends HTMLElement {
   #nearest: HTMLDivElement;
   #overlay: HTMLDivElement;
   #mode: HTMLDivElement;
+  #debugPanel: HTMLDivElement;
+  #debugText: HTMLPreElement;
+  #copyButton: HTMLButtonElement;
+  #debugVisible = false;
 
   constructor() {
     super();
@@ -47,6 +53,45 @@ export class HudElement extends HTMLElement {
         .nearest:empty { display: none; }
         .help { left: 14px; bottom: 14px; font-size: 12.5px; opacity: 0.9; }
         .mode { right: 14px; top: 14px; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.08em; }
+        .debug {
+          position: absolute;
+          right: 14px;
+          top: 52px;
+          display: none;
+          align-items: flex-start;
+          gap: 8px;
+          padding: 10px 12px;
+          border-radius: 12px;
+          background: rgba(8, 12, 18, 0.78);
+          backdrop-filter: blur(4px);
+          pointer-events: auto;
+          max-width: min(86vw, 420px);
+          &.visible { display: flex; }
+          & pre {
+            margin: 0;
+            font-family: ui-monospace, Consolas, monospace;
+            font-size: 12.5px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            word-break: break-word;
+          }
+          & button {
+            flex: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 5px 9px;
+            border: 1px solid rgba(255,255,255,0.35);
+            border-radius: 8px;
+            background: rgba(255,255,255,0.1);
+            color: #f4f6f8;
+            cursor: pointer;
+            &:hover { background: rgba(255,255,255,0.22); }
+          }
+        }
         .overlay {
           position: absolute;
           inset: 0;
@@ -87,7 +132,14 @@ export class HudElement extends HTMLElement {
       <div class="pill location"></div>
       <div class="pill nearest"></div>
       <div class="pill mode">Walk</div>
-      <div class="pill help">WASD move · Shift run · V overview · M map · R reset</div>
+      <div class="debug">
+        <pre></pre>
+        <button type="button" title="Copy diagnostics to clipboard" aria-label="Copy diagnostics to clipboard">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span>Copy</span>
+        </button>
+      </div>
+      <div class="pill help">WASD move · Shift run · F fly (Space up · C down) · V overview · M map · R reset · \` debug</div>
       <div class="overlay">
         <h1>Brave Square</h1>
         <p>Explore Times Square on foot — 41st to 48th St, 6th to 8th Ave,
@@ -95,16 +147,65 @@ export class HudElement extends HTMLElement {
            from NYC Open Data, extruded as simple massing models.</p>
         <button type="button">▶ Play</button>
         <p class="keys">Click Play, then WASD + mouse. Shift to run.
-           V for aerial overview, M for minimap. Touch: left stick + drag to look.</p>
+           F toggles fly mode (Space up, C down); toggling it off drops you
+           onto the street or rooftop below. V for aerial overview, M for
+           minimap. Touch: left stick + drag to look, FLY button to fly.</p>
       </div>
     `;
     this.#location = shadow.querySelector('.location')!;
     this.#nearest = shadow.querySelector('.nearest')!;
     this.#overlay = shadow.querySelector('.overlay')!;
     this.#mode = shadow.querySelector('.mode')!;
-    shadow.querySelector('button')!.addEventListener('click', () => {
+    this.#debugPanel = shadow.querySelector('.debug')!;
+    this.#debugText = shadow.querySelector('.debug pre')!;
+    this.#copyButton = shadow.querySelector('.debug button')!;
+    shadow.querySelector('.overlay button')!.addEventListener('click', () => {
       this.dispatchEvent(new CustomEvent('brave-start', { bubbles: true }));
     });
+    this.#copyButton.addEventListener('click', () => {
+      void this.#copyDebug();
+    });
+  }
+
+  get debugVisible(): boolean {
+    return this.#debugVisible;
+  }
+
+  /** Toggle the debug/development HUD; returns its new visibility. */
+  toggleDebug(): boolean {
+    this.#debugVisible = !this.#debugVisible;
+    this.#debugPanel.classList.toggle('visible', this.#debugVisible);
+    return this.#debugVisible;
+  }
+
+  setDebug(text: string): void {
+    if (this.#debugText.textContent !== text) {
+      this.#debugText.textContent = text;
+    }
+  }
+
+  async #copyDebug(): Promise<void> {
+    const text = this.#debugText.textContent ?? '';
+    const label = this.#copyButton.querySelector('span')!;
+    try {
+      await navigator.clipboard.writeText(text);
+      label.textContent = 'Copied';
+    } catch {
+      // Clipboard API unavailable (permissions/insecure context): fall
+      // back to a temporary textarea + execCommand.
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.append(area);
+      area.select();
+      const ok = document.execCommand('copy');
+      area.remove();
+      label.textContent = ok ? 'Copied' : 'Copy failed';
+    }
+    window.setTimeout(() => {
+      label.textContent = 'Copy';
+    }, 1600);
   }
 
   setLocation(text: string): void {
@@ -115,8 +216,9 @@ export class HudElement extends HTMLElement {
     if (this.#nearest.textContent !== text) this.#nearest.textContent = text;
   }
 
-  setMode(mode: 'walk' | 'overview'): void {
-    this.#mode.textContent = mode === 'walk' ? 'Walk' : 'Overview';
+  setMode(mode: 'walk' | 'fly' | 'overview'): void {
+    this.#mode.textContent =
+      mode === 'walk' ? 'Walk' : mode === 'fly' ? 'Fly' : 'Overview';
   }
 
   showOverlay(show: boolean): void {
