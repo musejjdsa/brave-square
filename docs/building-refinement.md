@@ -122,6 +122,18 @@ named, labels concise, auto-push when done.
 
 ## Field notes
 
+- **Detail means replace, not decorate** (Sampson, 2026-12-15): a
+  refined building replaces its single extrusion with a substantially
+  more complicated model — distinct sections, overhangs, spires,
+  windows — aiming as close to 1:1 with the real building as
+  possible. Research imagery from various angles and spend real
+  modelling time; a few panels on the old extrusion is not a
+  refinement. Target at least ~20x the detail of a first pass:
+  instanced window units with frames floor-by-floor, floor bands,
+  sign trusses, railings/posts, doors, piers, roof equipment,
+  mast lattice — real geometry, instanced where repeated.
+  Do not commit a refinement until Sampson says so.
+
 - **One Times Square (first refinement):** sign panels are boxes
   fitted between footprint edge endpoints, offset along the outward
   normal (sign checked against the footprint centroid) — reusable
