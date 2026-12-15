@@ -367,3 +367,20 @@ test('roads stop at the closed grid (T-shaped edge intersections)', async () => 
   assert.ok(Math.abs(CORE_ROAD_EXTENT.westX - (eighth.x - eighth.roadwayWidth / 2)) < 1e-9);
   assert.ok(Math.abs(CORE_ROAD_EXTENT.eastX - (sixth.x + sixth.roadwayWidth / 2)) < 1e-9);
 });
+
+test('curb stepping is location-based: roadway 0, sidewalk/plaza 0.15', async () => {
+  const { pedestrianSurfaceHeight, CURB_HEIGHT } = await import(
+    '../src/city/grid.ts'
+  );
+  assert.equal(CURB_HEIGHT, 0.15);
+  assert.equal(pedestrianSurfaceHeight(-4, 14), 0); // 7th Ave roadway (spawn)
+  assert.equal(pedestrianSurfaceHeight(0, -85.5), 0); // 7th & 43rd intersection
+  assert.equal(pedestrianSurfaceHeight(-13, -40), CURB_HEIGHT); // 7th Ave west sidewalk
+  assert.equal(pedestrianSurfaceHeight(40, -200), CURB_HEIGHT); // bowtie plaza
+  assert.equal(pedestrianSurfaceHeight(70, 60), 0); // Broadway roadway south of bowtie
+  assert.equal(pedestrianSurfaceHeight(-320, -164.9), CURB_HEIGHT); // west of 8th: no road
+  assert.equal(pedestrianSurfaceHeight(0, 120), CURB_HEIGHT); // south of 41st: no road
+  const collision = new CollisionWorld(ALL_BUILDINGS);
+  assert.equal(collision.surfaceHeightAt(-13, -40), CURB_HEIGHT);
+  assert.equal(collision.surfaceHeightAt(SPAWN.x, SPAWN.z), 0);
+});
