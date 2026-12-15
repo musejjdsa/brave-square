@@ -12,12 +12,15 @@ import {
 import { CollisionWorld } from '../src/city/CollisionWorld.ts';
 import {
   AVENUES,
+  BROADWAY,
   CORE_BOUNDS,
+  CROSS_STREETS,
   SPAWN,
   broadwayXAtZ,
 } from '../src/city/grid.ts';
 import {
   footprintArea,
+  footprintBBox,
   footprintCentroid,
   pointInFootprint,
 } from '../src/core/geometry.ts';
@@ -187,4 +190,109 @@ test('building files carry detailed documentation and split-ready grouping', () 
   }
   assert.ok(ownFiles > 100, `own files ${ownFiles}`);
   assert.ok(groupedFiles > 20, `grouped files ${groupedFiles}`);
+});
+
+test('sidewalks stay clear and no real building sits in a roadway', () => {
+  // Sidewalk = band between curb (roadway edge) and building line (ROW
+  // edge). Nominal widths: avenues 4.57-6.10 m, cross streets 4.11 m
+  // (42nd 6.10 m), Broadway 3.04 m. Real facades occasionally sit a few
+  // decimetres over the nominal building line, so assert a comfortable
+  // clear width from the curb rather than zero intrusion.
+  const boxed = ALL_BUILDINGS.map((record) => ({
+    record,
+    box: footprintBBox(record.footprint),
+  }));
+  const insideBuilding = (x: number, z: number): boolean =>
+    boxed.some(
+      ({ record, box }) =>
+        x >= box.minX &&
+        x <= box.maxX &&
+        z >= box.minZ &&
+        z <= box.maxZ &&
+        pointInFootprint(x, z, record.footprint),
+    );
+  const clearFromCurb = (
+    curb: { x: number; z: number },
+    dir: { x: number; z: number },
+  ): number => {
+    for (let d = 0.25; d < 12; d += 0.25) {
+      if (insideBuilding(curb.x + dir.x * d, curb.z + dir.z * d)) {
+        return d - 0.25;
+      }
+    }
+    return 12;
+  };
+  const inCrossRow = (z: number): boolean =>
+    CROSS_STREETS.some((s) => Math.abs(z - s.z) < s.rowWidth / 2);
+  const inAvenueRow = (x: number): boolean =>
+    AVENUES.some((a) => Math.abs(x - a.x) < a.rowWidth / 2);
+
+  // Avenues (8th/7th/6th), 41st-48th, excluding intersections and the
+  // Broadway bowtie plaza frontages of 7th Ave.
+  for (const avenue of AVENUES.filter((a) =>
+    ['8th', '7th', '6th'].includes(a.label),
+  )) {
+    for (const side of [-1, 1]) {
+      for (let z = CORE_BOUNDS.north; z <= CORE_BOUNDS.south; z += 2) {
+        if (inCrossRow(z)) continue;
+        if (avenue.label === '7th' && side === 1 && z < 0 && z > -244.6) {
+          continue;
+        }
+        if (avenue.label === '7th' && side === -1 && z < -244.6 && z > -403.4) {
+          continue;
+        }
+        const clear = clearFromCurb(
+          { x: avenue.x + (side * avenue.roadwayWidth) / 2, z },
+          { x: side, z: 0 },
+        );
+        assert.ok(
+          clear >= 3.5,
+          `${avenue.name} ${side < 0 ? 'west' : 'east'} sidewalk clear ` +
+            `${clear.toFixed(2)} m at z=${z.toFixed(0)}`,
+        );
+      }
+    }
+    // No real building in the roadway itself (gap-fillers seal the ends).
+    for (let z = CORE_BOUNDS.north; z <= CORE_BOUNDS.south; z += 2) {
+      for (
+        let x = avenue.x - avenue.roadwayWidth / 2 + 0.5;
+        x < avenue.x + avenue.roadwayWidth / 2;
+        x += 1
+      ) {
+        const hit = boxed.find(
+          ({ record, box }) =>
+            record.zone !== 'gap-filler' &&
+            x >= box.minX &&
+            x <= box.maxX &&
+            z >= box.minZ &&
+            z <= box.maxZ &&
+            pointInFootprint(x, z, record.footprint),
+        );
+        assert.ok(!hit, `${hit?.record.id} in ${avenue.name} roadway`);
+      }
+    }
+  }
+
+  // Cross streets 41st-48th, 8th-6th, excluding intersections/Broadway.
+  for (const street of CROSS_STREETS.filter(
+    (s) => s.number >= 41 && s.number <= 48,
+  )) {
+    for (const side of [-1, 1]) {
+      for (let x = CORE_BOUNDS.west; x <= CORE_BOUNDS.east; x += 2) {
+        if (inAvenueRow(x)) continue;
+        if (Math.abs(x - broadwayXAtZ(street.z)) < BROADWAY.rowWidth / 2) {
+          continue;
+        }
+        const clear = clearFromCurb(
+          { x, z: street.z + (side * street.roadwayWidth) / 2 },
+          { x: 0, z: side },
+        );
+        assert.ok(
+          clear >= 2.4,
+          `${street.name} ${side < 0 ? 'north' : 'south'} sidewalk clear ` +
+            `${clear.toFixed(2)} m at x=${x.toFixed(0)}`,
+        );
+      }
+    }
+  }
 });
