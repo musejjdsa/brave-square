@@ -164,3 +164,22 @@ named, labels concise, auto-push when done.
 - Header prompt in each refined file: look up reference images,
   model as in real life, edit only this file, keep location anchors.
 - Building updates: show Sampson first, do not commit until he says.
+
+## Paramount learnings (2026-12-15)
+- Research the designation report: two sections (tower + lower rear
+  theatre wing), five-story limestone base, paired tower windows,
+  six setbacks two stories apart above the 18th, obelisk finials,
+  clocks ~25 ft with twelve star discs, globe 19 ft / 90 panes.
+- Bay module system: corner pier / opening / wide pier constants,
+  story height, tier table with insets — derive everything from it.
+- Canvas texture library per material: brick, limestone, rustication,
+  sash windows (lit/unlit), tripartite base bays, spandrels, shop
+  glass, ornament, clock field, globe, script sign, tenant signs.
+- Tenant-by-tenant storefronts from dated street photos; real signs.
+- Batched instancing + facade-local mount/plane/wallPlane helpers.
+- Each building enhancement is a long-running task: normally
+  10-20 real-world minutes, depending on size and complexity of reference review, modelling, and
+  screenshot iteration. A quick pass is not acceptable.
+- Always include a refinement step (or two) after finishing an
+  extended building effort: list honest gaps vs reference photos,
+  then address them in a follow-up pass before calling it done.
