@@ -2,7 +2,16 @@
 
 How to take one building from its v1 form — a single extrusion of the
 NYC Open Data footprint to roof height — to a detailed, realistic
-model. One building at a time, most recognizable first. Everything
+model. One building at a time. **Priority: 7th Avenue frontages first and
+foremost, most recognizable first** — the spawn view and the main
+walk. Indicative queue: One Times Square; 1500 Broadway; Marriott
+Marquis; 1515 Broadway (One Astor Plaza); 7 Times Square; 3 Times
+Square; 5 Times Square; Renaissance New York Times Square; W New
+York – Times Square; 1540 Broadway; 1560 Broadway; 1585 Broadway;
+1605 Broadway (Hyatt Regency); Paramount Building / Hard Rock Cafe;
+then remaining 7th Ave frontages south→north, then Broadway, then
+cross streets, then 6th/8th Aves, then outside ring. Gap-fillers
+last (fictional: massing/colour only, no invented identity). Everything
 named, labels concise, auto-push when done.
 
 ## 1. Research first
