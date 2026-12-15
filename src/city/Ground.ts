@@ -78,14 +78,6 @@ export class Ground extends SceneComponent {
   constructor() {
     super('ground');
 
-    const far = new THREE.Mesh(
-      new THREE.CircleGeometry(3200, 48),
-      new THREE.MeshLambertMaterial({ color: 0x9aa39b }),
-    );
-    far.rotation.x = -Math.PI / 2;
-    far.position.y = -0.02;
-    this.group.add(far);
-
     const ringWest = RING_BOUNDS.west - 120;
     const ringEast = RING_BOUNDS.east + 120;
     const ringNorth = RING_BOUNDS.north - 120;
@@ -140,8 +132,15 @@ export class Ground extends SceneComponent {
     // bed: there slabs stay unclipped (2 mm lower, under the walk-area)
     // so no diagonal seam/gap crosses the cross-street curb lines.
     const slabMaterial = new THREE.MeshLambertMaterial({ color: 0xc4c7c0 });
-    const avenues = [...AVENUES].sort((a, b) => a.x - b.x);
-    const streets = [...CROSS_STREETS].sort((a, b) => a.z - b.z);
+    // Slabs only inside the closed grid; outside it the single
+    // sidewalk-height plane above is the only ground piece (legacy
+    // far disc / outside-ring slabs removed).
+    const avenues = AVENUES.filter((a) => ['8th', '7th', '6th'].includes(a.label)).sort(
+      (a, b) => a.x - b.x,
+    );
+    const streets = CROSS_STREETS.filter((s) => s.number >= 41 && s.number <= 48).sort(
+      (a, b) => a.z - b.z,
+    );
     const halfBroadway = BROADWAY.roadwayWidth / 2;
     for (let i = 0; i < avenues.length - 1; i++) {
       for (let j = 0; j < streets.length - 1; j++) {
