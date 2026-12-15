@@ -16,9 +16,10 @@ import type { Vec2 } from './grid.ts';
  * plazas and block interiors are raised CURB_HEIGHT (0.15 m) above it.
  * Block slabs run curb-to-curb (their sides are the curb faces), clipped
  * where Broadway's diagonal roadway cuts through a block. Outside the
- * closed grid there are no roads, so the ground plane there is flush
- * with the sidewalk height; inside the grid a base plane at the roadway
- * datum shows through only where no asphalt/slab covers it.
+ * closed grid there are no roads, so the ground prism there is flush
+ * with the sidewalk height. (Sampson deleted the core base plane and
+ * avenue/cross-street asphalt in the editor, 2026-12-15; Broadway
+ * asphalt, crosswalks and dashes remain.)
  */
 
 // Broadway as a straight strip for clipping slabs (centreline endpoints).
@@ -114,22 +115,6 @@ export class Ground extends SceneComponent {
     outside.position.y = -0.002;
     this.group.add(outside);
 
-    // Inside the grid: roadway-datum base under the asphalt.
-    const base = new THREE.Mesh(
-      new THREE.PlaneGeometry(
-        CORE_ROAD_EXTENT.eastX - CORE_ROAD_EXTENT.westX,
-        CORE_ROAD_EXTENT.southZ - CORE_ROAD_EXTENT.northZ,
-      ),
-      new THREE.MeshLambertMaterial({ color: 0x8f948e }),
-    );
-    base.name = 'ground-core-base';
-    base.rotation.x = -Math.PI / 2;
-    base.position.set(
-      (CORE_ROAD_EXTENT.westX + CORE_ROAD_EXTENT.eastX) / 2,
-      0,
-      (CORE_ROAD_EXTENT.northZ + CORE_ROAD_EXTENT.southZ) / 2,
-    );
-    this.group.add(base);
 
     // Block slabs curb-to-curb: sidewalk + block interior at curb height,
     // sides forming the curb faces. Broadway's roadway strip is clipped
