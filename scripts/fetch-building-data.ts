@@ -12,6 +12,27 @@
  *  - Street centrelines/widths are NOT refetched; they are the measured
  *    constants in src/city/grid.ts (derived from CSCL, dataset inkn-q76z).
  *
+ * Note on datasets: "Building Footprints (Map)" (jh45-qr5r) is only a map
+ * visualisation asset (0 columns of its own; its resource endpoint returns
+ * [{}]) over this same BUILDING dataset, with an identical rowsUpdatedAt.
+ * We query the underlying dataset 5zhs-2jue directly via Socrata.
+ *
+ * Per-address lookup (verified 2026-12-15 for One Times Square):
+ *   1. Address -> BBL via PLUTO (filter borough: the same address exists
+ *      in Brooklyn):
+ *      https://data.cityofnewyork.us/resource/64uk-42ks.json
+ *        ?$select=bbl,address,borough
+ *        &$where=address like '%1475 BROADWAY%' AND borough='MN'
+ *      -> BBL 1009950001.
+ *   2. BBL/BIN -> footprint + height:
+ *      https://data.cityofnewyork.us/resource/5zhs-2jue.json
+ *        ?$select=bin,base_bbl,height_roof,construction_year,the_geom
+ *        &$where=base_bbl='1009950001'   (or bin=1022581)
+ *      -> BIN 1022581, height_roof 337 ft, 1 polygon, 9 vertices.
+ *   3. Or point lookup:
+ *        ?$where=intersects(the_geom,'POINT(-73.98652 40.75629)')
+ *      -> BIN 1022581. (NYC GeoSearch also resolves address -> BBL/BIN.)
+ *
  * Curated names/tenants live in src/buildings/overrides.ts and are merged
  * here by BIN, so regeneration never wipes them. Do not hand-edit the
  * generated files; edit overrides.ts (or this script) and re-run.
@@ -53,8 +74,11 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ACCESSED = new Date().toISOString().slice(0, 10);
 const FEET_TO_METRES = 0.3048;
 const MIN_FOOTPRINT_AREA_M2 = 5;
-const OWN_FILE_AREA_M2 = 800;
-const OWN_FILE_HEIGHT_M = 60;
+// Larger/familiar properties get their own file; smaller ones are grouped
+// by block into split-ready files. Named core buildings (theatres, hotels)
+// and override-flagged landmarks always get their own file.
+const OWN_FILE_AREA_M2 = 1200;
+const OWN_FILE_HEIGHT_M = 75;
 
 // ---------------------------------------------------------------------------
 // Fetching
@@ -252,12 +276,13 @@ const streetSegment = (z: number): { label: string; key: string } => {
   const sorted = [...CROSS_STREETS].sort((a, b) => a.z - b.z); // north to south
   for (let i = 0; i < sorted.length - 1; i++) {
     if (z >= sorted[i]!.z && z <= sorted[i + 1]!.z) {
+      const south = sorted[i + 1]!.number;
+      const north = sorted[i]!.number;
+      const ordinal = (n: number): string =>
+        `${n}${n === 41 ? 'st' : n === 42 ? 'nd' : n === 43 ? 'rd' : 'th'}`;
       return {
-        label: `W ${sorted[i]!.number}th–${sorted[i + 1]!.number}th St`.replace(
-          /(\d+)th/g,
-          (_m, n: string) => `${n}${n === '41' ? 'st' : n === '42' ? 'nd' : n === '43' ? 'rd' : 'th'}`,
-        ),
-        key: `w${sorted[i]!.number}-${sorted[i + 1]!.number}`,
+        label: `W ${ordinal(south)}–${ordinal(north)} St`,
+        key: `w${south}-${north}`,
       };
     }
   }
@@ -643,9 +668,504 @@ for (const filler of gapFillers) {
     }
   }
 }
+// If a real building already occupies most of a filler footprint (e.g. the
+// Port Authority Bus Terminal spans the W 41st St corridor west of 8th Ave),
+// the exit is already sealed by that facade: drop the fictional filler and
+// rely on the real building plus the invisible boundary wall.
+const exitsSealedByRealBuildings: string[] = [];
+for (let i = gapFillers.length - 1; i >= 0; i--) {
+  const filler = gapFillers[i]!;
+  const totalOverlap = fillerOverlaps
+    .filter((o) => o.id === filler.record.id)
+    .reduce((sum, o) => sum + o.overlapM2, 0);
+  if (totalOverlap > 0.6 * filler.record.footprintAreaM2) {
+    exitsSealedByRealBuildings.push(
+      `${filler.record.id} (${totalOverlap} m² of ${filler.record.footprintAreaM2} m² ` +
+        'already occupied by a real building)',
+    );
+    gapFillers.splice(i, 1);
+  }
+}
 console.log(
-  `gap-fillers=${gapFillers.length} overlaps=${fillerOverlaps.length}` +
+  `gap-fillers=${gapFillers.length} overlaps=${fillerOverlaps.length} ` +
+    `sealedByReal=${exitsSealedByRealBuildings.length}` +
     (fillerOverlaps.length
       ? ` (${fillerOverlaps.map((o) => `${o.id}∩${o.withId}=${o.overlapM2}m²`).join(', ')})`
       : ''),
 );
+
+// ---------------------------------------------------------------------------
+// File emission
+// ---------------------------------------------------------------------------
+
+const ZONE_LABEL: Record<BuildingRecord['zone'], string> = {
+  core: 'core grid (41st–48th St, 8th–6th Ave)',
+  outside: 'outside ring (one block beyond the core grid)',
+  'gap-filler': 'gap-filler (fictional, seals a street exit)',
+};
+
+const wrapComment = (lines: string[]): string =>
+  lines
+    .flatMap((line) => {
+      if (line.length <= 76) return [line];
+      const indent = line.match(/^\s*(?:-\s)?/)?.[0] ?? '';
+      const continuation = ' '.repeat(indent.length);
+      const words = line.slice(indent.length).trim().split(' ');
+      const wrapped: string[] = [];
+      let current = indent;
+      for (const word of words) {
+        if (current.trim() && current.length + word.length + 1 > 76) {
+          wrapped.push(current);
+          current = continuation + word;
+        } else {
+          current =
+            current === indent || current === continuation
+              ? current + word
+              : `${current} ${word}`;
+        }
+      }
+      if (current.trim()) wrapped.push(current);
+      return wrapped;
+    })
+    .map((line) => (line ? ` * ${line}` : ' *'))
+    .join('\n');
+
+/** Detailed documentation block that travels with each record. */
+const recordComment = (record: BuildingRecord): string => {
+  const title = record.name ?? record.address;
+  const lines: string[] = [
+    `${title} — ${record.address}`,
+    '',
+    `Zone: ${ZONE_LABEL[record.zone]}`,
+    `Location: ${record.block}`,
+  ];
+  if (record.bin) lines.push(`BIN: ${record.bin}   BBL: ${record.bbl ?? 'unknown'}`);
+  lines.push(
+    `Roof height: ${record.heightM} m (${record.heightFt} ft, ${record.heightSource})`,
+    `Footprint area: ${record.footprintAreaM2} m²` +
+      (record.floors ? `   Floors (PLUTO): ${record.floors}` : ''),
+  );
+  if (record.yearBuilt) lines.push(`Year built: ${record.yearBuilt}`);
+  if (record.buildingClass) {
+    lines.push(`PLUTO building class: ${record.buildingClass}`);
+  }
+  lines.push(
+    record.tenants.length > 0
+      ? `Tenants/occupants (verified): ${record.tenants.join('; ')}`
+      : record.source === 'fictional-gap-filler'
+        ? 'Tenants: none — fictional building, no real tenants.'
+        : 'Tenants: not recorded in source data.',
+  );
+  if (record.formerTenants.length > 0) {
+    lines.push(`Former tenants: ${record.formerTenants.join('; ')}`);
+  }
+  lines.push('', 'Notes:');
+  for (const note of record.notes) lines.push(`  - ${note}`);
+  lines.push(
+    '',
+    record.source === 'fictional-gap-filler'
+      ? 'Source: invented by scripts/fetch-building-data.ts (gap-filler).'
+      : `Sources: NYC Open Data BUILDING (5zhs-2jue) footprint + height_roof; ` +
+          `PLUTO (64uk-42ks) address/class/floors. Accessed ${ACCESSED}.`,
+    'Generated file — do not hand-edit. Curated name/tenant changes go in',
+    'src/buildings/overrides.ts, then re-run `npm run data:buildings`.',
+  );
+  return `/**\n${wrapComment(lines)}\n */`;
+};
+
+const ringLiteral = (ring: Ring): string =>
+  `[${ring.map(([x, z]) => `[${x}, ${z}]`).join(', ')}]`;
+
+const recordLiteral = (record: BuildingRecord): string => {
+  const footprint = record.footprint
+    .map(
+      (poly) =>
+        `    { outer: ${ringLiteral(poly.outer)}, holes: [${poly.holes
+          .map(ringLiteral)
+          .join(', ')}] },`,
+    )
+    .join('\n');
+  const json = (value: unknown): string => JSON.stringify(value);
+  return `{
+  id: ${json(record.id)},
+  zone: ${json(record.zone)},
+  source: ${json(record.source)},
+  name: ${json(record.name)},
+  address: ${json(record.address)},
+  bin: ${json(record.bin)},
+  bbl: ${json(record.bbl)},
+  tenants: ${json(record.tenants)},
+  formerTenants: ${json(record.formerTenants)},
+  block: ${json(record.block)},
+  heightM: ${record.heightM},
+  heightFt: ${record.heightFt},
+  heightSource: ${json(record.heightSource)},
+  footprintAreaM2: ${record.footprintAreaM2},
+  yearBuilt: ${json(record.yearBuilt)},
+  buildingClass: ${json(record.buildingClass)},
+  floors: ${json(record.floors)},
+  color: ${json(record.color)},
+  footprint: [
+${footprint}
+  ],
+  notes: ${json(record.notes)},
+}`;
+};
+
+const GENERATED_BANNER =
+  '// GENERATED by scripts/fetch-building-data.ts — do not hand-edit.\n' +
+  '// Curated names/tenants: src/buildings/overrides.ts. Regenerate: npm run data:buildings\n';
+
+interface EmittedFile {
+  /** Path relative to src/buildings/, e.g. "core/one-times-square-bin-1022581.ts". */
+  relativePath: string;
+  zone: BuildingRecord['zone'];
+  exportName: 'building' | 'buildings';
+  recordCount: number;
+  /** Tallest record in the file, for recognizability ordering. */
+  maxHeightM: number;
+  /** BINs declared in the file. */
+  bins: (string | null)[];
+}
+
+/**
+ * Build/commit order is most-recognizable first: iconic bowtie landmarks,
+ * then other large core towers/theatres/hotels by height, then grouped
+ * core properties, then outside-ring buildings (notable/large first),
+ * then grouped outside properties, and gap-fillers last. The registry is
+ * sorted this way so milestone commits can follow the same sequence.
+ */
+const LANDMARK_BIN_ORDER: readonly string[] = [
+  '1022581', // One Times Square
+  '1024686', // 3 Times Square (Thomson Reuters)
+  '1085682', // 4 Times Square (Nasdaq / formerly Condé Nast)
+  '1024656', // 5 Times Square (formerly EY)
+  '1086069', // 7 Times Square (Times Square Tower)
+  '1022573', // 8 Times Square (WeWork / Foot Locker)
+  '1024757', // 2 Times Square (Renaissance Hotel)
+  '1022610', // 1500 Broadway (formerly ABC / Good Morning America)
+  '1024714', // 1515 Broadway (Paramount / Minskoff Theatre)
+  '1024727', // 1535 Broadway (Marriott Marquis)
+  '1076844', // 1540 Broadway (formerly Bertelsmann)
+  '1022661', // 1560 Broadway (Actors' Equity)
+  '1076193', // 1585 Broadway (Morgan Stanley)
+  '1022579', // Knickerbocker Hotel (6 Times Square)
+  '1022569', // 1441 Broadway (10 Times Square, outside ring south)
+  '1087268', // Bank of America Tower (1111 Avenue of the Americas)
+  '1024742', // W New York – Times Square
+  '1024665', // Hilton New York Times Square
+  '1024711', // Row NYC Hotel
+  '1083268', // Port Authority Bus Terminal (outside ring west)
+  '1034194', // New York Public Library (outside ring east)
+];
+
+const emitted: EmittedFile[] = [];
+const buildingsDir = join(ROOT, 'src', 'buildings');
+for (const zoneDir of ['core', 'outside', 'gap-fillers']) {
+  const dir = join(buildingsDir, zoneDir);
+  if (existsSync(dir)) rmSync(dir, { recursive: true });
+  mkdirSync(dir, { recursive: true });
+}
+
+const emitOwnFile = (item: ClassifiedRecord): void => {
+  const { record } = item;
+  const zoneDir = record.zone === 'core' ? 'core' : 'outside';
+  const slug = `${slugify(record.name ?? record.address)}-${record.id}`;
+  const relativePath = `${zoneDir}/${slug}.ts`;
+  const content =
+    `${GENERATED_BANNER}\nimport type { BuildingRecord } from '../types.ts';\n\n` +
+    `${recordComment(record)}\nexport const building: BuildingRecord = ${recordLiteral(record)};\n`;
+  writeFileSync(join(buildingsDir, relativePath), content);
+  emitted.push({
+    relativePath,
+    zone: record.zone,
+    exportName: 'building',
+    recordCount: 1,
+    maxHeightM: record.heightM,
+    bins: [record.bin],
+  });
+};
+
+const emitGroupedFile = (
+  zone: BuildingRecord['zone'],
+  fileSlug: string,
+  items: ClassifiedRecord[],
+  heading: string,
+): void => {
+  const zoneDir =
+    zone === 'core' ? 'core' : zone === 'outside' ? 'outside' : 'gap-fillers';
+  const relativePath = `${zoneDir}/${fileSlug}.ts`;
+  const index = items
+    .map(
+      (item, i) =>
+        ` *   ${i + 1}. ${item.record.name ?? item.record.address} — ` +
+        `${item.record.address}` +
+        (item.record.bin ? ` (BIN ${item.record.bin})` : '') +
+        `, ${item.record.heightM} m`,
+    )
+    .join('\n');
+  const header =
+    `/**\n${wrapComment([
+      heading,
+      '',
+      `This grouped file declares ${items.length} distinct properties, each as a ` +
+        'standalone split-ready BuildingRecord with its own documentation block.',
+      'To split: move a record (with its comment) into its own file unchanged ' +
+        'and export it as `building`; then update src/buildings/registry.ts ' +
+        '(or add the building to overrides.ts with ownFile: true and regenerate).',
+      '',
+      'Properties in this file:',
+      ...index.split('\n').map((line) => line.replace(/^ \* /, '')),
+    ])}\n */`;
+  const body = items
+    .map((item) => `${recordComment(item.record)}\n  ${recordLiteral(item.record).replace(/\n/g, '\n  ')},`)
+    .join('\n\n');
+  const content =
+    `${GENERATED_BANNER}\nimport type { BuildingRecord } from '../types.ts';\n\n` +
+    `${header}\nexport const buildings: BuildingRecord[] = [\n${body}\n];\n`;
+  writeFileSync(join(buildingsDir, relativePath), content);
+  emitted.push({
+    relativePath,
+    zone,
+    exportName: 'buildings',
+    recordCount: items.length,
+    maxHeightM: Math.max(...items.map((item) => item.record.heightM)),
+    bins: items.map((item) => item.record.bin),
+  });
+};
+
+for (const item of classified) {
+  if (item.ownFile) emitOwnFile(item);
+}
+const groupedByBlock = new Map<string, ClassifiedRecord[]>();
+for (const item of classified) {
+  if (item.ownFile) continue;
+  const key = `${item.record.zone}/${item.blockKey}`;
+  groupedByBlock.set(key, [...(groupedByBlock.get(key) ?? []), item]);
+}
+for (const [key, items] of [...groupedByBlock.entries()].sort()) {
+  const [zone, blockKey] = key.split('/') as [BuildingRecord['zone'], string];
+  emitGroupedFile(
+    zone,
+    `block-${blockKey}`,
+    items,
+    `Smaller properties, ${items[0]!.record.block} (${ZONE_LABEL[zone]}).`,
+  );
+}
+const gapByEdge = new Map<string, ClassifiedRecord[]>();
+for (const item of gapFillers) {
+  gapByEdge.set(item.blockKey, [...(gapByEdge.get(item.blockKey) ?? []), item]);
+}
+for (const [edgeKey, items] of [...gapByEdge.entries()].sort()) {
+  emitGroupedFile(
+    'gap-filler',
+    edgeKey,
+    items,
+    `FICTIONAL gap-filler buildings sealing the ${edgeKey.replace('-edge', '')} ` +
+      'street exits of the closed grid. None of these exist in reality.',
+  );
+}
+
+// Sort most-recognizable first (see LANDMARK_BIN_ORDER).
+const emittedPhase = (file: EmittedFile): number => {
+  const isLandmark = file.bins.some(
+    (bin) => bin !== null && LANDMARK_BIN_ORDER.includes(bin),
+  );
+  if (file.zone === 'core' && file.exportName === 'building') {
+    return isLandmark ? 0 : 1;
+  }
+  if (file.zone === 'core') return 2;
+  if (file.zone === 'outside' && file.exportName === 'building') return 3;
+  if (file.zone === 'outside') return 4;
+  return 5; // gap-fillers last
+};
+emitted.sort((a, b) => {
+  const phaseDiff = emittedPhase(a) - emittedPhase(b);
+  if (phaseDiff !== 0) return phaseDiff;
+  const landmarkIndex = (file: EmittedFile): number => {
+    const indices = file.bins
+      .map((bin) => (bin ? LANDMARK_BIN_ORDER.indexOf(bin) : -1))
+      .filter((index) => index >= 0);
+    return indices.length > 0 ? Math.min(...indices) : Number.MAX_SAFE_INTEGER;
+  };
+  const landmarkDiff = landmarkIndex(a) - landmarkIndex(b);
+  if (landmarkDiff !== 0) return landmarkDiff;
+  return b.maxHeightM - a.maxHeightM || a.relativePath.localeCompare(b.relativePath);
+});
+
+// Registry -------------------------------------------------------------------
+const registryImports = emitted
+  .map(
+    (file, i) =>
+      `import { ${file.exportName} as import${i} } from './${file.relativePath}';`,
+  )
+  .join('\n');
+const registryList = (zone: BuildingRecord['zone']): string =>
+  emitted
+    .map((file, i) => ({ file, i }))
+    .filter(({ file }) => file.zone === zone)
+    .map(({ file, i }) =>
+      file.exportName === 'building' ? `  import${i},` : `  ...import${i},`,
+    )
+    .join('\n');
+writeFileSync(
+  join(buildingsDir, 'registry.ts'),
+  `${GENERATED_BANNER}\n` +
+    `// Import order is most-recognizable first: iconic landmarks, large core\n` +
+    `// towers/theatres/hotels, grouped core properties, outside-ring\n` +
+    `// buildings (notable/large first), grouped outside properties, and\n` +
+    `// gap-fillers last — the same sequence used for milestone commits.\n` +
+    `import type { BuildingRecord } from './types.ts';\n${registryImports}\n\n` +
+    `/** Every real building inside the closed grid (41st–48th, 8th–6th). */\n` +
+    `export const CORE_BUILDINGS: readonly BuildingRecord[] = [\n${registryList('core')}\n];\n\n` +
+    `/** Accurate buildings in the one-block ring just outside the grid. */\n` +
+    `export const OUTSIDE_BUILDINGS: readonly BuildingRecord[] = [\n${registryList('outside')}\n];\n\n` +
+    `/** Fictional buildings sealing the street exits of the closed grid. */\n` +
+    `export const GAP_FILLER_BUILDINGS: readonly BuildingRecord[] = [\n${registryList('gap-filler')}\n];\n\n` +
+    `export const ALL_BUILDINGS: readonly BuildingRecord[] = [\n` +
+    `  ...CORE_BUILDINGS,\n  ...OUTSIDE_BUILDINGS,\n  ...GAP_FILLER_BUILDINGS,\n];\n`,
+);
+
+const ownFiles = emitted.filter((f) => f.exportName === 'building').length;
+const groupedFiles = emitted.length - ownFiles;
+console.log(
+  `emitted ${emitted.length} building files (${ownFiles} own-file, ${groupedFiles} grouped) + registry.ts`,
+);
+
+// ---------------------------------------------------------------------------
+// Top-down footprint map (SVG) for visual verification
+// ---------------------------------------------------------------------------
+
+const svgEscape = (text: string): string =>
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const pathFor = (footprint: readonly FootprintPolygon[]): string =>
+  footprint
+    .flatMap((poly) => [poly.outer, ...poly.holes])
+    .map(
+      (ring) =>
+        `M${ring.map(([x, z]) => `${x.toFixed(1)},${z.toFixed(1)}`).join(' L')} Z`,
+    )
+    .join(' ');
+
+const mapMinX = RING_BOUNDS.west - 60;
+const mapMaxX = RING_BOUNDS.east + 60;
+const mapMinZ = RING_BOUNDS.north - 60;
+const mapMaxZ = RING_BOUNDS.south + 60;
+const roadRects = [
+  ...AVENUES.map(
+    (a) =>
+      `<rect x="${a.x - a.roadwayWidth / 2}" y="${mapMinZ}" width="${a.roadwayWidth}" ` +
+      `height="${mapMaxZ - mapMinZ}" fill="#3c4043"/>`,
+  ),
+  ...CROSS_STREETS.map(
+    (s) =>
+      `<rect x="${mapMinX}" y="${s.z - s.roadwayWidth / 2}" width="${mapMaxX - mapMinX}" ` +
+      `height="${s.roadwayWidth}" fill="#3c4043"/>`,
+  ),
+].join('\n');
+const broadwayPath =
+  `M${BROADWAY_CENTRELINE.map((p) => `${p.x},${p.z}`).join(' L')}`;
+const buildingPaths = (items: ClassifiedRecord[], fill: string): string =>
+  items
+    .map(
+      (item) =>
+        `<path d="${pathFor(item.record.footprint)}" fill="${fill}" fill-rule="evenodd" ` +
+        `stroke="#222" stroke-width="0.4"><title>${svgEscape(
+          `${item.record.name ?? item.record.address} (${item.record.heightM} m)`,
+        )}</title></path>`,
+    )
+    .join('\n');
+const labels = [
+  ...AVENUES.map(
+    (a) =>
+      `<text x="${a.x}" y="${CORE_BOUNDS.south + 34}" fill="#111" font-size="17" ` +
+      `text-anchor="middle" font-weight="bold">${a.label} Ave</text>`,
+  ),
+  ...CROSS_STREETS.filter((s) => s.number >= 41 && s.number <= 48).map(
+    (s) =>
+      `<text x="${CORE_BOUNDS.west - 14}" y="${s.z + 5}" fill="#111" font-size="15" ` +
+      `text-anchor="end" font-weight="bold">${s.name}</text>`,
+  ),
+  `<text x="${broadwayXAtZ(-300) + 16}" y="-300" fill="#7a1f1f" font-size="17" ` +
+    `font-weight="bold" transform="rotate(76 ${broadwayXAtZ(-300) + 16} -300)">Broadway</text>`,
+].join('\n');
+
+mkdirSync(join(ROOT, 'docs'), { recursive: true });
+writeFileSync(
+  join(ROOT, 'docs', 'footprint-map.svg'),
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${mapMinX} ${mapMinZ} ` +
+    `${mapMaxX - mapMinX} ${mapMaxZ - mapMinZ}" font-family="sans-serif">\n` +
+    `<rect x="${mapMinX}" y="${mapMinZ}" width="${mapMaxX - mapMinX}" ` +
+    `height="${mapMaxZ - mapMinZ}" fill="#cfd4d1"/>\n${roadRects}\n` +
+    `<path d="${broadwayPath}" fill="none" stroke="#3c4043" ` +
+    `stroke-width="${BROADWAY.roadwayWidth}"/>\n` +
+    `${buildingPaths(outsideRecords, '#9fb3c8')}\n` +
+    `${buildingPaths(coreRecords, '#e0a458')}\n` +
+    `${buildingPaths(gapFillers, '#c0392b')}\n` +
+    `<rect x="${CORE_BOUNDS.west}" y="${CORE_BOUNDS.north}" ` +
+    `width="${CORE_BOUNDS.east - CORE_BOUNDS.west}" ` +
+    `height="${CORE_BOUNDS.south - CORE_BOUNDS.north}" fill="none" ` +
+    `stroke="#111" stroke-width="2.5" stroke-dasharray="10 6"/>\n${labels}\n</svg>\n`,
+);
+
+// ---------------------------------------------------------------------------
+// Verification stats
+// ---------------------------------------------------------------------------
+
+const heightStats = (items: ClassifiedRecord[]) => {
+  const heights = items.map((i) => i.record.heightM).sort((a, b) => a - b);
+  return {
+    count: items.length,
+    minM: heights[0] ?? 0,
+    medianM: heights[Math.floor(heights.length / 2)] ?? 0,
+    maxM: heights[heights.length - 1] ?? 0,
+    footprintAreaM2: Math.round(
+      items.reduce((sum, i) => sum + i.record.footprintAreaM2, 0),
+    ),
+  };
+};
+const verification = {
+  accessed: ACCESSED,
+  sources: {
+    building: 'NYC Open Data BUILDING 5zhs-2jue',
+    pluto: 'NYC Open Data PLUTO 64uk-42ks',
+    centrelines: 'NYC Street Centerline inkn-q76z (constants in src/city/grid.ts)',
+  },
+  fetchBbox: bbox,
+  fetchedFootprints: stats.fetched,
+  excludedTinyUnder5m2: stats.excludedTiny,
+  excludedOutsideRing: stats.excludedOutsideRing,
+  estimatedHeights: stats.estimatedHeights,
+  buildingsWithoutPlutoAddress: stats.noAddress,
+  core: heightStats(coreRecords),
+  outside: heightStats(outsideRecords),
+  gapFillers: heightStats(gapFillers),
+  gapFillerOverlaps: fillerOverlaps,
+  exitsSealedByRealBuildings,
+  buildingFiles: {
+    total: emitted.length,
+    ownFile: ownFiles,
+    grouped: groupedFiles,
+    coreFiles: emitted.filter((f) => f.zone === 'core').length,
+    outsideFiles: emitted.filter((f) => f.zone === 'outside').length,
+    gapFillerFiles: emitted.filter((f) => f.zone === 'gap-filler').length,
+  },
+  namedBuildings: classified.filter((c) => c.record.name).length,
+  buildingsWithVerifiedTenants: classified.filter((c) => c.record.tenants.length > 0)
+    .length,
+  grid: {
+    coreWidthM: round2(CORE_BOUNDS.east - CORE_BOUNDS.west),
+    coreLengthM: round2(CORE_BOUNDS.south - CORE_BOUNDS.north),
+    avenueSpacingM: AVENUES.slice(1).map((a, i) => round2(a.x - AVENUES[i]!.x)),
+    crossStreetSpacingM: CROSS_STREETS.slice(1).map((s, i) =>
+      round2(Math.abs(s.z - CROSS_STREETS[i]!.z)),
+    ),
+    broadwayAngleFromAvenuesDeg: BROADWAY.angleFromAvenuesDeg,
+    gridAngleEastOfTrueNorthDeg: PROJECTION.gridAngleDeg,
+  },
+};
+writeFileSync(
+  join(ROOT, 'docs', 'verification-data.json'),
+  `${JSON.stringify(verification, null, 2)}\n`,
+);
+console.log(JSON.stringify(verification, null, 2));
