@@ -207,6 +207,24 @@ export class NypdSubstation extends SceneComponent {
     const bladeMat = texMat(bladeTex, 0xf4f7fa, 0.4);
     const policeWinMat = texMat(policeWinTex, 0x7d96a8, 0.35);
 
+    /* ---------- distinct part groups ----------
+     * Each distinct piece is its own named group so it can be
+     * positioned, handled, refined, and rendered alone
+     * (?building=<id>&group=<part>). */
+    const parts = new Map<string, THREE.Group>();
+    let current: THREE.Group = this.group;
+    const part = (name: string): THREE.Group => {
+      let g = parts.get(name);
+      if (!g) {
+        g = new THREE.Group();
+        g.name = `${ID}-${name}`;
+        parts.set(name, g);
+        this.group.add(g);
+      }
+      current = g;
+      return g;
+    };
+
     /* ---------- helpers ---------- */
     const box = (name: string, w: number, h: number, d: number,
       x: number, y: number, z: number, mat: THREE.Material, ry = 0) => {
@@ -214,7 +232,7 @@ export class NypdSubstation extends SceneComponent {
       m.name = `${ID}-${name}`;
       m.position.set(x, y, z);
       m.rotation.y = ry;
-      this.group.add(m);
+      current.add(m);
       return m;
     };
     const plane = (name: string, w: number, h: number,
@@ -223,19 +241,24 @@ export class NypdSubstation extends SceneComponent {
       m.name = `${ID}-${name}`;
       m.position.set(x, y, z);
       m.rotation.y = ry;
-      this.group.add(m);
+      current.add(m);
       return m;
     };
 
     /* ---------- plinth, core, piers ---------- */
+    part('plinth-piers');
     box('plinth', width + 0.5, 0.18, depth + 0.5, cx, 0.09, cz, stone);
+    part('core-shell');
     box('core', width - 1.6, H - 0.18, depth - 5.2, cx, 0.18 + (H - 0.18) / 2, cz + 1.1, interior);
+    part('interior');
     box('interior-glow-north', width - 1.7, 2.6, 0.12, cx, 1.55, N + 3.62, warmGlow);
     box('interior-glow-south', width - 1.7, 2.6, 0.12, cx, 1.55, S - 1.36, warmGlow);
+    part('plinth-piers');
     for (const [px, pz] of [[W + 0.18, N + 0.18], [E - 0.18, N + 0.18], [W + 0.18, S - 0.18], [E - 0.18, S - 0.18]] as const) {
       box('corner-pier', 0.36, H, 0.36, px, H / 2, pz, frame);
     }
     // interior counter + monitors (seen through glass)
+    part('interior');
     box('counter', 4.6, 1.05, 0.7, cx, 0.7, N + 2.2, darkFrame);
     for (let i = -1; i <= 1; i++) {
       box('monitor', 0.85, 0.55, 0.06, cx + i * 1.5, 1.55, N + 2.2,
@@ -243,6 +266,7 @@ export class NypdSubstation extends SceneComponent {
     }
 
     /* ---------- north entrance front ---------- */
+    part('north-front');
     const doorW = 2.0;
     box('north-header', width, 0.34, 0.16, cx, H - 0.17, N + 0.08, frame);
     box('north-sill', width, 0.22, 0.16, cx, 0.29, N + 0.08, frame);
@@ -273,6 +297,7 @@ export class NypdSubstation extends SceneComponent {
     const mosaicLen = 6.4; // southern portion
     const welcomeLen = depth - mosaicLen - 0.36;
     for (const side of ['east', 'west'] as const) {
+      part(`${side}-wall`);
       const x = side === 'east' ? E : W;
       const out = side === 'east' ? 1 : -1;
       const ry = side === 'east' ? Math.PI / 2 : -Math.PI / 2;
@@ -291,6 +316,7 @@ export class NypdSubstation extends SceneComponent {
     }
 
     /* ---------- south end glazing ---------- */
+    part('south-front');
     box('south-header', width, 0.34, 0.16, cx, H - 0.17, S - 0.08, frame);
     for (let i = 0; i < 3; i++) {
       const gx = W + (width * (i + 0.5)) / 4;
@@ -305,6 +331,7 @@ export class NypdSubstation extends SceneComponent {
     box('south-door-handle', 0.05, 0.5, 0.06, W + (width * 3.5) / 4 - 0.38, 1.2, S + 0.09, darkFrame);
 
     /* ---------- canopy, fascia, soffit ---------- */
+    part('canopy');
     const canopyY = H + 0.14;
     box('canopy', width + 1.8, 0.3, depth + 1.8, cx, canopyY, cz, palePanel);
     box('canopy-soffit', width + 1.72, 0.05, depth + 1.72, cx, canopyY - 0.17, cz, std(0xe9edf0, 0.8, 0.05));
@@ -321,7 +348,7 @@ export class NypdSubstation extends SceneComponent {
         const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.06, 12), lampMat);
         lamp.name = `${ID}-downlight`;
         lamp.position.set(lx, canopyY - 0.24, lz);
-        this.group.add(lamp);
+        current.add(lamp);
       }
     }
     for (const [px, pz] of [[W - 0.55, N - 0.55], [E + 0.55, N - 0.55], [W - 0.55, S + 0.55], [E + 0.55, S + 0.55]] as const) {
@@ -333,17 +360,18 @@ export class NypdSubstation extends SceneComponent {
       dome.name = `${ID}-camera-dome`;
       dome.rotation.x = Math.PI;
       dome.position.set(px, canopyY - 0.42, pz);
-      this.group.add(dome);
+      current.add(dome);
     }
 
     /* ---------- roof ---------- */
+    part('roof-plant');
     box('roof', width - 0.3, 0.12, depth - 0.3, cx, canopyY + 0.19, cz, roofMat);
     box('hvac-1', 2.2, 0.75, 1.5, cx - 1.8, canopyY + 0.64, cz + 2.6, palePanel);
     box('hvac-2', 1.6, 0.6, 1.2, cx + 2.0, canopyY + 0.56, cz - 3.4, palePanel);
     const vent = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.7, 12), frame);
     vent.name = `${ID}-roof-vent`;
     vent.position.set(cx + 2.6, canopyY + 0.6, cz + 3.8);
-    this.group.add(vent);
+    current.add(vent);
     box('antenna-mast', 0.06, 1.7, 0.06, W + 1.0, canopyY + 1.05, S - 1.0, darkFrame);
     // roof seams + parapet cap + skylight
     for (let i = 1; i < 5; i++) {
@@ -353,6 +381,7 @@ export class NypdSubstation extends SceneComponent {
     box('skylight-frame', 2.55, 0.1, 1.75, cx + 0.6, canopyY + 0.27, cz + 0.4, frame);
 
     /* ---------- channel-letter signs (north + east) ---------- */
+    part('channel-signs');
     const signH = 1.12, signY = canopyY + 0.15 + signH / 2;
     box('sign-back-north', width + 0.5, signH, 0.16, cx, signY, N - 0.78, palePanel);
     plane('sign-north', width + 0.44, signH - 0.06, cx, signY, N - 0.90, signMat, Math.PI);
@@ -368,6 +397,7 @@ export class NypdSubstation extends SceneComponent {
     }
 
     /* ---------- NYPD blade signs at NE / NW corners ---------- */
+    part('blade-signs');
     for (const side of ['east', 'west'] as const) {
       const bx = side === 'east' ? E + 0.55 : W - 0.55;
       box(`blade-${side}`, 0.16, 2.25, 1.0, bx, canopyY + 1.18, N - 0.55, blueFascia);
@@ -379,7 +409,7 @@ export class NypdSubstation extends SceneComponent {
       tip.rotation.y = Math.PI / 4;
       tip.scale.set(0.36, 1, 1);
       tip.position.set(bx, canopyY - 0.46, N - 0.55);
-      this.group.add(tip);
+      current.add(tip);
       box(`blade-${side}-arm`, 0.09, 0.09, 0.55, bx, canopyY + 2.2, N - 0.32, darkFrame);
     }
   }
