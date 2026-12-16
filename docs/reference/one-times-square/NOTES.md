@@ -55,3 +55,35 @@ Images in this folder (sources: New York YIMBY 2025-12 / 2022-06, AIA NY 2026-04
 Modelling agent: look up current images of One Times Square from
 multiple angles (south, north, west, east, aerial, street level)
 before modelling. Do not commit reference images or source URLs.
+
+## Round 3 (2026-12-16, fresh imagery: ball close-ups, Skywalk, entrance)
+- Ball close-up: geodesic sphere of triangular crystal panels in a
+  dark metal frame, internally lit (red/blue/white), thick central
+  pole through it, slender spire above; grated steel platform,
+  catwalks, stairs, railings, diagonal braces around base.
+- Skywalk: pale deck, glass railings, steel truss under, open-air.
+- Entrance: green zipper ticker with white text, blue band below,
+  red "one times square" panel, hero screen RESERVE NOW vertical.
+- Unique/complex close-ups required: ball (multiple angles),
+  Skywalk deck, hero screen, elevator shaft, ticker, crown/mast.
+
+## Round 4 (2026-12-16, gap refinement; generic screen content OK)
+- Ball: pale/clear Waterford-style triangular panels, dark geodesic
+  frame, subtle internal colour (not red/white stylised).
+- Mast: short struts to collar below ball, catwalk + railing, ladder.
+- Crown stepped pyramid dark facade glass; parapet posts thinned.
+- Skywalk deck: real framed opening (segmented deck/fascia/top,
+  recessed glass well, inner walls/railing), no deck top under it.
+- North terrace level distinct (17th-floor slab/rail/band) while
+  south tower runs full height; full massing split still simplified.
+
+## Round 5 (2026-12-16, platforms + ball visibility)
+- Ball/mast/platform moved to south apex, taller mast, glowing core:
+  visible from ground on 7th Ave (41st looking north, 44th looking
+  south); occluded at 42nd by neighbouring massing at steep angle.
+- Skywalk: full-perimeter windscreen, inner glass railing, pale
+  segmented fascia, flush beams (none crossing cutout), angled
+  underside sign, angled supports; dangling truss removed.
+- Terrace: aligned slab/fascia/glass rails/brackets.
+- Roof: compact grated platform at crown apex, railing, braces to
+  collar; parapet aligned to roof tier; mast lattice cage removed.
