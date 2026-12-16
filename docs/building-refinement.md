@@ -183,3 +183,23 @@ named, labels concise, auto-push when done.
 - Always include a refinement step (or two) after finishing an
   extended building effort: list honest gaps vs reference photos,
   then address them in a follow-up pass before calling it done.
+- Orthographic review rule (all designing/modeling/refining, any
+  item, not just buildings): generate orthographic views from at
+  least 4 angles, preferably 8 (45 degrees apart), plus a top-down
+  view. Base design/model/refinement decisions on those views and
+  ensure the model is consistent with expectations across all views.
+- For buildings, overlay a measurement grid on orthographic views
+  to judge relative sizes/dimensions; grid cells must be a
+  consistent size (e.g. 1 m or 2 m, labelled).
+- For all major buildings, save the orthographic views together in
+  a single graphic (sheet), with the building name and address
+  printed at the top of the sheet.
+- Issue-by-issue refinement: tackle each issue in isolation,
+  generate a new orthographic view set after each issue to inspect,
+  cycle through all issues repeating until satisfied.
+- Anytime a building changes, generate a new orthographic view
+  poster (single sheet, name/address at top, consistent grid) and
+  commit it alongside the building file changes.
+- Refinement rounds: if after a round more refinements are needed,
+  perform another round, up to 3 rounds total. Aim: as accurate as
+  reasonably possible for a Three.js demo.
