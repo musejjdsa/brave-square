@@ -12,7 +12,7 @@ import type { BuildingRecord } from '../../buildings/types.ts';
  *
  * Researched form (accessed 2026-12-16): two long slab wings
  * (45th/46th) around a central atrium over an 8-storey podium.
- * Near-blank beige concrete east end walls with vertical slit,
+ * Near-blank light-grey concrete east end walls with vertical slit,
  * horizontal window bands on long faces, penthouse + circular View drum crown,
  * huge billboard wrap on Broadway/45th podium faces, round glass
  * drum restaurant on podium roof, Marquis Theatre marquee and
@@ -24,7 +24,12 @@ import type { BuildingRecord } from '../../buildings/types.ts';
  * - wing window bands are texture, not individual framed units
  *   (floor-band round 2026-12-16: narrow strip/tall spandrel,
  *   atrium balcony stacks, inset View band, sail fins)
- * - atrium interior/elevator cabs suggested, not modelled inside
+ * - atrium stack setbacks estimated from section/TurboSquid
+ *   (lower 3 m, upper 11 m, top 21 m from end-wall plane)
+ * - atrium interior/elevator cabs suggested, not modelled inside;
+ *   section view (?section=1, 2026-12-16) shows south wing as
+ *   solid background where reference section has atrium void +
+ *   stepped east volumes; stack levels approximate vs section
  * - crown: penthouse/View drum proportions from aerials, not surveyed
  * - billboard wrap now segmented along footprint arc with
  *   continuous canvas art; corner radius/seams approximated,
@@ -34,6 +39,12 @@ import type { BuildingRecord } from '../../buildings/types.ts';
  *   bollards/revolving doors, theatre fascia/LED, blade redrawn;
  *   remaining: lobby interior suggested, driveway/porte-cochere
  *   surface not modelled, Starbucks/retail signs omitted
+ * - TurboSquid round 2026-12-16: grey palette, dense small
+ *   windows in inset field, podium slit band, three atrium
+ *   stacks with barrel tops, white View drum, multi-panel
+ *   billboard; remaining vs ref: window texture not geometry,
+ *   stack curvature/vault approximated, penthouse/drum sizes
+ *   estimated, podium small windows simplified
  * - generic screen art (accepted for now)
  */
 export class MarriottMarquis extends SceneComponent {
@@ -66,64 +77,61 @@ export class MarriottMarquis extends SceneComponent {
       tex.anisotropy = 4;
       return basic
         ? new THREE.MeshBasicMaterial({ map: tex })
-        : new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0.1, emissive: 0x6a5f4e, emissiveIntensity: 0.72, emissiveMap: tex });
+        : new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0.1, emissive: 0x9a9a96, emissiveIntensity: 0.62, emissiveMap: tex });
     };
 
     // Beige concrete panels, horizontal joints (extrude/box UVs in
     // metres on prisms; repeat set so a tile ~ 18 m).
     const concreteMat = ((): THREE.Material => {
       const m = canvasMat(256, 256, (g) => {
-        g.fillStyle = '#bfb199'; g.fillRect(0, 0, 256, 256);
+        g.fillStyle = '#c8c8c2'; g.fillRect(0, 0, 256, 256);
         for (let i = 0; i < 900; i++) {
-          g.fillStyle = `rgba(${120 + (i * 37) % 60},${105 + (i * 53) % 50},${85 + (i * 29) % 40},0.12)`;
+          g.fillStyle = `rgba(${140 + (i * 37) % 50},${140 + (i * 53) % 50},${135 + (i * 29) % 45},0.12)`;
           g.fillRect((i * 73) % 256, (i * 131) % 256, 7, 5);
         }
-        g.strokeStyle = 'rgba(90,80,66,0.55)'; g.lineWidth = 2;
+        g.strokeStyle = 'rgba(110,110,105,0.5)'; g.lineWidth = 2;
         for (let y = 0; y <= 256; y += 42) { g.beginPath(); g.moveTo(0, y); g.lineTo(256, y); g.stroke(); }
         for (let x = 0; x <= 256; x += 85) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 256); g.stroke(); }
       }, false);
       const map = (m as THREE.MeshStandardMaterial | null)?.map;
       if (map) map.repeat.set(1.2, 5);
-      return m ?? new THREE.MeshStandardMaterial({ color: 0xbfb199, roughness: 0.85, emissive: 0x40382c, emissiveIntensity: 0.55 });
+      return m ?? new THREE.MeshStandardMaterial({ color: 0xc8c8c2, roughness: 0.85, emissive: 0x555550, emissiveIntensity: 0.55 });
     })();
 
     // Horizontal hotel window bands (reference close-up): narrow
     // glass strip ~1/3 of floor, tall light-beige spandrel below,
     // dark sill shadow line, one wide unit per room bay (~3.5 m).
     const bandMat = ((): THREE.Material => {
-      const m = canvasMat(512, 128, (g) => {
-        g.fillStyle = '#c0b198'; g.fillRect(0, 0, 512, 128);
-        // spandrel panel joints + tonal variation
-        for (let x = 0; x < 8; x++) {
-          g.fillStyle = `rgba(${150 + (x * 29) % 40},${135 + (x * 41) % 32},${108 + (x * 17) % 26},0.35)`;
-          g.fillRect(x * 64, 62, 64, 66);
+      const m = canvasMat(1024, 128, (g) => {
+        g.fillStyle = '#b9b9b3'; g.fillRect(0, 0, 1024, 128);
+        for (let x = 0; x < 16; x++) {
+          g.fillStyle = `rgba(${150 + (x * 29) % 30},${150 + (x * 41) % 30},${145 + (x * 17) % 25},0.4)`;
+          g.fillRect(x * 64, 70, 64, 58);
         }
-        g.strokeStyle = 'rgba(105,92,72,0.65)'; g.lineWidth = 2;
-        for (let x = 0; x <= 8; x++) { g.beginPath(); g.moveTo(x * 64, 60); g.lineTo(x * 64, 128); g.stroke(); }
-        g.beginPath(); g.moveTo(0, 95); g.lineTo(512, 95); g.stroke();
-        // glass strip
-        for (let x = 0; x < 4; x++) {
-          const shade = (x * 7) % 11;
-          g.fillStyle = shade === 0 ? '#7d99a8' : shade === 5 ? '#8a7f86' : (x % 2 ? '#3d5563' : '#2e424e');
-          g.fillRect(x * 128 + 6, 16, 116, 40);
-          g.fillStyle = 'rgba(200,228,245,0.28)';
-          g.fillRect(x * 128 + 6, 16, 116, 13);
-          g.fillStyle = 'rgba(20,28,34,0.85)';
-          g.fillRect(x * 128 + 62, 16, 4, 40); // centre mullion
+        g.strokeStyle = 'rgba(100,100,95,0.6)'; g.lineWidth = 2;
+        for (let x = 0; x <= 16; x++) { g.beginPath(); g.moveTo(x * 64, 66); g.lineTo(x * 64, 128); g.stroke(); }
+        // dense small windows: 16 per tile
+        for (let x = 0; x < 16; x++) {
+          const shade = (x * 7) % 13;
+          g.fillStyle = shade === 0 ? '#5a6d78' : shade === 5 ? '#4a4642' : (x % 2 ? '#232a30' : '#171d22');
+          g.fillRect(x * 64 + 6, 12, 52, 54);
+          g.fillStyle = 'rgba(210,230,245,0.22)';
+          g.fillRect(x * 64 + 7, 14, 50, 12);
+          g.fillStyle = 'rgba(10,14,18,0.9)';
+          g.fillRect(x * 64 + 30, 12, 4, 54);
         }
-        g.fillStyle = '#4a4034'; g.fillRect(0, 56, 512, 6); // sill shadow
-        g.fillStyle = '#8d7f68'; g.fillRect(0, 8, 512, 8); // head band
-        g.strokeStyle = '#2a2f33'; g.lineWidth = 3;
-        for (let x = 0; x <= 4; x++) { g.beginPath(); g.moveTo(x * 128, 12); g.lineTo(x * 128, 58); g.stroke(); }
+        g.fillStyle = '#3c3f42'; g.fillRect(0, 66, 1024, 7); // sill ledge shadow
+        g.fillStyle = '#d2d2cc'; g.fillRect(0, 0, 1024, 10); // head ledge
+        g.fillStyle = '#8f8f89'; g.fillRect(0, 122, 1024, 6);
       }, false);
       const map = (m as THREE.MeshStandardMaterial | null)?.map;
-      if (map) map.repeat.set(8, 42);
-      return m ?? new THREE.MeshStandardMaterial({ color: 0x9a8c74, roughness: 0.6, emissive: 0x3a342a, emissiveIntensity: 0.6 });
+      if (map) map.repeat.set(3, 42);
+      return m ?? new THREE.MeshStandardMaterial({ color: 0x8a8a86, roughness: 0.6, emissive: 0x3a3a38, emissiveIntensity: 0.6 });
     })();
 
-    const podiumMat = new THREE.MeshStandardMaterial({ color: 0x67696c, roughness: 0.65, metalness: 0.15, emissive: 0x2a2724, emissiveIntensity: 0.8 });
+    const podiumMat = new THREE.MeshStandardMaterial({ color: 0xa9a9a4, roughness: 0.8, metalness: 0.05, emissive: 0x4c4c48, emissiveIntensity: 0.75 });
     const darkMetal = new THREE.MeshStandardMaterial({ color: 0x2e3236, roughness: 0.5, metalness: 0.55, emissive: 0x14171a, emissiveIntensity: 0.7 });
-    const roofMat = new THREE.MeshStandardMaterial({ color: 0x77716a, roughness: 0.9, emissive: 0x3d3934, emissiveIntensity: 0.8 });
+    const roofMat = new THREE.MeshStandardMaterial({ color: 0xb5b5b0, roughness: 0.9, emissive: 0x555550, emissiveIntensity: 0.75 });
     const warmGlass = new THREE.MeshStandardMaterial({ color: 0x7a5c38, roughness: 0.2, metalness: 0.2, emissive: 0xe08a3e, emissiveIntensity: 0.42, transparent: true, opacity: 0.94 });
     const coolGlass = new THREE.MeshStandardMaterial({ color: 0x2c424e, roughness: 0.15, metalness: 0.4, emissive: 0x16262f, emissiveIntensity: 0.75 });
     const podiumGlass = new THREE.MeshStandardMaterial({ color: 0x6d828e, roughness: 0.25, metalness: 0.35, emissive: 0x3d505c, emissiveIntensity: 0.7 });
@@ -212,12 +220,12 @@ export class MarriottMarquis extends SceneComponent {
     prism(`${id}-podium-cornice`, outer.map(([x, z]) => [cx + (x - cx) * 1.008, cz + (z - cz) * 1.012] as [number, number]), POD, POD + 0.8, darkMetal);
     prism(`${id}-podium-roof`, outer.map(([x, z]) => [cx + (x - cx) * 0.995, cz + (z - cz) * 0.99] as [number, number]), POD + 0.8, POD + 1.15, roofMat);
     // Podium window bands south/north/west above ground floor.
-    panel(`${id}-podium-band-s`, [-140, -253.6], [-45, -253.7], 11, 20, podiumGlass, 0.35, 0.3);
-    panel(`${id}-podium-band-n`, [-140, -313.1], [-45, -313.1], 11, 20, podiumGlass, 0.35, 0.3);
-    panel(`${id}-podium-band-w`, [-152.6, -308], [-152.6, -262], 11, 20, coolGlass, 0.35, 0.3);
+    panel(`${id}-podium-slit-s`, [-146, -253.6], [-42, -253.7], 20.5, 23.2, coolGlass, 0.35, 0.3);
+    panel(`${id}-podium-slit-n`, [-146, -313.1], [-42, -313.1], 20.5, 23.2, coolGlass, 0.35, 0.3);
+    panel(`${id}-podium-slit-w`, [-152.6, -310], [-152.6, -258], 20.5, 23.2, coolGlass, 0.35, 0.3);
     for (let i = 0; i < 26; i++) {
-      box(`${id}-podium-mull-s${i}`, 0.18, 9, 0.18, -140 + i * 3.8, 15.5, -252.9, darkMetal);
-      box(`${id}-podium-mull-n${i}`, 0.18, 9, 0.18, -140 + i * 3.8, 15.5, -313.8, darkMetal);
+      box(`${id}-podium-mull-s${i}`, 0.18, 2.7, 0.18, -140 + i * 3.8, 21.85, -252.9, darkMetal);
+      box(`${id}-podium-mull-n${i}`, 0.18, 2.7, 0.18, -140 + i * 3.8, 21.85, -313.8, darkMetal);
     }
     // Stone piers south/north.
     for (let i = 0; i < 18; i++) {
@@ -289,29 +297,27 @@ export class MarriottMarquis extends SceneComponent {
       }
     };
     // Top screen art: dusk skyline panorama, composed headline.
-    const topArt = ledTexture(4096, 512, (g, w, h) => {
-      const grad = g.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0, '#0b1e3f'); grad.addColorStop(0.55, '#274b8f');
-      grad.addColorStop(0.82, '#c94f7c'); grad.addColorStop(1, '#f2994a');
-      g.fillStyle = grad; g.fillRect(0, 0, w, h);
-      g.fillStyle = '#ffe9b8';
-      for (let i = 0; i < 260; i++) g.fillRect((i * 97) % w, (i * 53) % (h * 0.5), 3, 3);
-      const sun = g.createRadialGradient(w * 0.78, h * 0.62, 10, w * 0.78, h * 0.62, 240);
-      sun.addColorStop(0, 'rgba(255,214,140,0.95)'); sun.addColorStop(1, 'rgba(255,160,90,0)');
-      g.fillStyle = sun; g.fillRect(0, 0, w, h);
-      skyline(g, w, h, '#12233f', '#ffd98a', 7);
-      skyline(g, w, h, '#081426', '#ffe9b8', 31);
-      g.textAlign = 'left'; g.textBaseline = 'middle';
-      g.fillStyle = 'rgba(255,255,255,0.92)';
-      g.font = '300 64px Arial, sans-serif';
-      g.fillText('WELCOME TO', 1250, 108);
-      g.font = 'bold 150px Arial, sans-serif'; g.fillStyle = '#ffffff';
-      g.fillText('TIMES SQUARE', 1240, 238);
-      g.fillStyle = '#ffd166'; g.fillRect(1250, 338, 900, 10);
-      g.font = '300 56px Arial, sans-serif'; g.fillStyle = '#eaf2ff';
-      g.fillText('NEW YORK CITY', 1250, 402);
+    const panelArt = (seed: number) => (g: CanvasRenderingContext2D, w: number, h: number): void => {
+      const cols = ['#00a8c8','#7ac74f','#ffcf3f','#ff5a8a','#7a4fd0','#00c2a8','#ff7a3c','#2a6fd0'];
+      const n = 5;
+      for (let i = 0; i < n; i++) {
+        const x0 = i * (w / n);
+        const grad = g.createLinearGradient(x0, 0, x0 + w / n, h);
+        grad.addColorStop(0, cols[(i + seed) % cols.length]!);
+        grad.addColorStop(1, cols[(i + seed + 3) % cols.length]!);
+        g.fillStyle = grad; g.fillRect(x0, 0, w / n, h);
+        g.save(); g.beginPath(); g.rect(x0, 0, w / n, h); g.clip(); g.translate(x0, 0);
+        g.fillStyle = 'rgba(255,255,255,0.35)';
+        for (let s = 0; s < 7; s++) { g.beginPath(); g.arc(((s * 173 + seed * 61) % 760) + 30, ((s * 97) % 380) + 40, 26 + (s % 3) * 22, 0, Math.PI * 2); g.fill(); }
+        g.fillStyle = 'rgba(255,255,255,0.85)';
+        g.fillRect(60, h * 0.62, w / n - 180, 26); g.fillRect(60, h * 0.62 + 44, w / n - 300, 20);
+        skyline(g, w / n, h, 'rgba(8,14,28,0.55)', '#ffe9b8', seed + i * 11);
+        g.restore();
+        g.fillStyle = '#05070a'; g.fillRect(x0 - 5, 0, 10, h);
+      }
       ledDots(g, w, h);
-    });
+    };
+    const topArt = ledTexture(4096, 512, panelArt(1));
     // Black logo frame band, repeated small Marriott Marquis marks.
     const logoBand = ledTexture(1024, 96, (g, w, h) => {
       g.fillStyle = '#060708'; g.fillRect(0, 0, w, h);
@@ -420,53 +426,28 @@ export class MarriottMarquis extends SceneComponent {
       i === 0 ? 0 : sum + Math.hypot(p[0] - eastPts[i - 1]![0], p[1] - eastPts[i - 1]![1]), 0);
     // Lower row: four screens in one 4-up composite texture,
     // black seams at the quarter divisions.
-    const lowerComposite = ledTexture(4096, 512, (g, w, h) => {
-      const quarters: [string, string, string][] = [
-        ['#2a0a4a', '#c2187a', 'NYC'],
-        ['#062a33', '#00c2a8', 'BROADWAY'],
-        ['#b3122e', '#7a0a1e', '45TH ST'],
-        ['#1b2a6b', '#0ea5e9', 'MARQUIS'],
-      ];
-      quarters.forEach(([c1, c2, label], qi) => {
-        const x0 = qi * (w / 4);
-        const grad = g.createLinearGradient(x0, 0, x0 + w / 4, h);
-        grad.addColorStop(0, c1); grad.addColorStop(1, c2);
-        g.fillStyle = grad; g.fillRect(x0, 0, w / 4, h);
-        g.save();
-        g.beginPath(); g.rect(x0, 0, w / 4, h); g.clip();
-        g.translate(x0, 0);
-        skyline(g, w / 4, h, 'rgba(5,10,24,0.72)', '#ffd98a', 13 + qi * 17);
-        g.restore();
-        g.fillStyle = '#fff'; g.textAlign = 'center';
-        g.font = `bold ${label.length > 7 ? 104 : 138}px Arial, sans-serif`;
-        g.fillText(label, x0 + w / 8, h * 0.40);
-        g.font = '300 48px Arial, sans-serif';
-        g.fillText('TIMES SQUARE', x0 + w / 8, h * 0.62);
-        g.fillStyle = '#05070a'; g.fillRect(x0 - 5, 0, 10, h);
-      });
-      ledDots(g, w, h);
-    });
+    const lowerComposite = ledTexture(4096, 512, panelArt(4));
     wrap('billboard-east', eastPts, [
       [0.4, 6.7, retailArt, 'retail', 42],
-      [6.7, 7.5, logoBand, 'band-low', 16],
-      [7.5, 15.3, lowerComposite, 'lower'],
-      [15.3, 16.2, logoBand, 'band-mid', 16],
-      [16.2, 24.7, topArt, 'top'],
-      [24.7, 25.6, logoBand, 'band-top', 16],
+      [6.7, 7.1, null, 'band-low'],
+      [7.1, 15.3, lowerComposite, 'lower'],
+      [15.3, 15.7, null, 'band-mid'],
+      [15.7, 24.7, topArt, 'top'],
+      [24.7, 25.6, null, 'band-top'],
     ], [eastLen / 4, eastLen / 2, (3 * eastLen) / 4]);
     // South return to the SE corner seam.
     wrap('billboard-south', [[-44, -253.6], [-32.57, -253.71], [-32.57, -255.74], [-23.92, -255.73]], [
       [0.4, 6.7, retailArt, 'retail', 42],
-      [6.7, 7.5, logoBand, 'band-low', 16],
-      [7.5, 15.3, lowerComposite, 'lower', eastLen, 0.72],
-      [15.3, 16.2, logoBand, 'band-mid', 16],
-      [16.2, 24.7, topArt, 'top', eastLen, 0.72],
-      [24.7, 25.6, logoBand, 'band-top', 16],
+      [6.7, 7.1, null, 'band-low'],
+      [7.1, 15.3, lowerComposite, 'lower', eastLen, 0.72],
+      [15.3, 15.7, null, 'band-mid'],
+      [15.7, 24.7, topArt, 'top', eastLen, 0.72],
+      [24.7, 25.6, null, 'band-top'],
     ], [10]);
 
     /* ================= drum restaurant ================= */
     part('drum-restaurant');
-    const drum = new THREE.Mesh(new THREE.CylinderGeometry(10, 10, 7, 36, 1, false), coolGlass);
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(10, 10, 7, 36, 1, false), podiumGlass);
     drum.name = `${id}-drum-glass`;
     drum.position.set(-45, POD + 4.6, -283);
     current.add(drum);
@@ -729,10 +710,13 @@ export class MarriottMarquis extends SceneComponent {
       // Vertical slit window in east end wall.
       box(`${id}-${tag}-slit`, 0.35, WING_TOP - POD - 18, 1.1,
         x1 + 1.05, (POD + WING_TOP) / 2, (z0 + z1) / 2, coolGlass);
-      // Solid corner piers along long faces.
+      // Light frame around inset window field (TurboSquid ref):
+      // wide corner piers, blank band below parapet + above podium.
       for (const z of [z0 - 0.25, z1 + 0.25]) {
-        box(`${id}-${tag}-pier-e-${z}`, 2.2, WING_TOP - POD, 0.9, x1 - 1.2, (POD + WING_TOP) / 2, z, concreteMat);
-        box(`${id}-${tag}-pier-w-${z}`, 2.2, WING_TOP - POD, 0.9, x0 + 1.2, (POD + WING_TOP) / 2, z, concreteMat);
+        box(`${id}-${tag}-pier-e-${z}`, 6, WING_TOP - POD, 0.9, x1 - 3, (POD + WING_TOP) / 2, z, concreteMat);
+        box(`${id}-${tag}-pier-w-${z}`, 6, WING_TOP - POD, 0.9, x0 + 3, (POD + WING_TOP) / 2, z, concreteMat);
+        box(`${id}-${tag}-frame-top-${z}`, x1 - x0, 7, 0.85, (x0 + x1) / 2, WING_TOP - 3.5, z, concreteMat);
+        box(`${id}-${tag}-frame-bottom-${z}`, x1 - x0, 9, 0.85, (x0 + x1) / 2, POD + 4.5, z, concreteMat);
       }
       // Parapet cap.
       box(`${id}-${tag}-parapet`, (x1 - x0) + 1.6, 1.1, (z1 - z0) + 1.2,
@@ -744,45 +728,73 @@ export class MarriottMarquis extends SceneComponent {
     /* ================= atrium core ================= */
     part('atrium-core');
     // Recessed glass elevator core in east notch between wings.
-    box(`${id}-elevator-core`, 12, WING_TOP - POD - 6, 15,
-      -64, (POD + WING_TOP - 6) / 2, -283.5, coolGlass);
+    box(`${id}-elevator-core`, 10, WING_TOP - POD - 6, 20,
+      -68, (POD + WING_TOP - 6) / 2, -283.5, bandMat);
     for (let i = 0; i < 6; i++) {
       box(`${id}-core-mullion-${i}`, 0.35, WING_TOP - POD - 6, 0.35,
-        -57.8, (POD + WING_TOP - 6) / 2, -290 + i * 2.7, darkMetal);
+        -62.8, (POD + WING_TOP - 6) / 2, -290 + i * 2.7, darkMetal);
     }
     // Balcony stacks protruding east between wings (reference):
-    // lower curved-front stack above drum, upper stack, recess
-    // between. Band-textured fronts, slab edges each ~3 floors.
-    const stack = (tag: string, y0: number, y1: number): void => {
+    // each level set back by a DIFFERENT amount from the wing
+    // end-wall plane (x=-37), per cross-section + TurboSquid
+    // east views: lower nearly flush, upper recessed ~8 m more,
+    // top recessed ~15 m more again (deep in the notch).
+    const stack = (tag: string, y0: number, y1: number, setback: number): void => {
+      const dx = -(setback - 1.5); // shift west from old uniform front
       box(`${id}-atrium-stack-${tag}`, 14, y1 - y0, 19,
-        -51, (y0 + y1) / 2, -283.5, bandMat);
+        -51 + dx, (y0 + y1) / 2, -283.5, bandMat);
+      const stackMat = (bandMat as THREE.MeshStandardMaterial).clone();
+      if (stackMat.map) {
+        stackMat.map = stackMat.map.clone();
+        stackMat.map.repeat.set(1.2, Math.max(4, (y1 - y0) / 3.1));
+        stackMat.map.needsUpdate = true;
+      }
       const curve = new THREE.Mesh(
         new THREE.CylinderGeometry(9.5, 9.5, y1 - y0, 20, 1, false, -Math.PI / 2, Math.PI),
-        concreteMat,
+        stackMat,
       );
       curve.name = `${id}-atrium-stack-${tag}-curve`;
-      curve.position.set(-44, (y0 + y1) / 2, -283.5);
+      curve.position.set(-48 + dx, (y0 + y1) / 2, -283.5);
       curve.rotation.y = Math.PI / 2;
       current.add(curve);
       for (let y = y0 + 3.1; y < y1; y += 3.1) {
         const ring = new THREE.Mesh(
           new THREE.CylinderGeometry(9.62, 9.62, 0.55, 20, 1, true, -Math.PI / 2, Math.PI),
-          coolGlass,
+          concreteMat,
         );
         ring.name = `${id}-atrium-stack-${tag}-ring-${Math.round(y)}`;
-        ring.position.set(-44, y, -283.5);
+        ring.position.set(-48 + dx, y, -283.5);
         ring.rotation.y = Math.PI / 2;
         current.add(ring);
       }
       for (let y = y0 + 9; y < y1; y += 9.3) {
         box(`${id}-atrium-stack-${tag}-slab-${Math.round(y)}`, 15.5, 0.7, 20,
-          -50.5, y, -283.5, concreteMat);
+          -50.5 + dx, y, -283.5, concreteMat);
       }
+      // Barrel-glass top: semicircle profile in the east-west
+      // section (reference section), axis north-south, embedded
+      // so only the upper half shows above the stack cap line.
+      const vault = new THREE.Mesh(
+        // Upper half only (theta pi/2..3pi/2 before rotation).
+        new THREE.CylinderGeometry(5.5, 5.5, 18, 20, 1, false, Math.PI / 2, Math.PI),
+        coolGlass,
+      );
+      vault.name = `${id}-atrium-stack-${tag}-vault`;
+      vault.position.set(-50 + dx, y1 - 1.5, -283.5);
+      vault.rotation.x = Math.PI / 2;
+      current.add(vault);
       box(`${id}-atrium-stack-${tag}-cap`, 15.5, 0.9, 20,
-        -50.5, y1 + 0.45, -283.5, concreteMat);
+        -50.5 + dx, y1 + 0.45, -283.5, concreteMat);
     };
-    stack('lower', POD + 8, POD + 34);
-    stack('upper', POD + 52, POD + 74);
+    for (const [i, cy] of [48, 82, 116, 142].entries()) {
+      const cab = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 3.6, 14), podiumGlass);
+      cab.name = `${id}-elevator-cab-${i}`;
+      cab.position.set(-61.5, cy, -283.5 + (i % 2 ? 4 : -4));
+      current.add(cab);
+    }
+    stack('lower', 50, 76, 3);
+    stack('upper', 90, 116, 11);
+    stack('top', 130, 150, 21);
     // West atrium end wall (blank) + slit.
     box(`${id}-atrium-west-wall`, 1.2, WING_TOP - POD, 22, -147, (POD + WING_TOP) / 2, -283.5, concreteMat);
     box(`${id}-atrium-west-slit`, 0.35, WING_TOP - POD - 24, 1.1, -147.7, (POD + WING_TOP) / 2, -283.5, coolGlass);
@@ -796,18 +808,18 @@ export class MarriottMarquis extends SceneComponent {
     // Penthouse: glass band (top floors) over concrete base,
     // seated on both wing roofs, bridging the atrium.
     box(`${id}-penthouse-base`, 48, 3.2, 37, -108, WING_TOP + 1.6, -283.5, concreteMat);
-    box(`${id}-view-band`, 46, 4.6, 35, -108, WING_TOP + 5.5, -283.5, coolGlass);
+    box(`${id}-view-band`, 46, 6.2, 35, -108, WING_TOP + 6.2, -283.5, bandMat);
     for (let i = 0; i < 11; i++) {
       box(`${id}-view-mullion-s${i}`, 0.3, 4.6, 0.3, -129 + i * 4.2, WING_TOP + 5.5, -265.8, darkMetal);
       box(`${id}-view-mullion-n${i}`, 0.3, 4.6, 0.3, -129 + i * 4.2, WING_TOP + 5.5, -301.2, darkMetal);
       box(`${id}-view-mullion-e${i}`, 0.3, 4.6, 0.3, -84.8, WING_TOP + 5.5, -299 + i * 3.1, darkMetal);
       box(`${id}-view-mullion-w${i}`, 0.3, 4.6, 0.3, -131.2, WING_TOP + 5.5, -299 + i * 3.1, darkMetal);
     }
-    box(`${id}-penthouse-roof`, 48.5, 0.55, 37.5, -108, WING_TOP + 8.05, -283.5, concreteMat);
+    box(`${id}-penthouse-roof`, 48.5, 0.55, 37.5, -108, WING_TOP + 9.55, -283.5, roofMat);
     // Circular View drum: glass ring, mullions, pale disc roof.
-    const viewDrum = new THREE.Mesh(new THREE.CylinderGeometry(12.6, 12.6, 3.9, 40), coolGlass);
+    const viewDrum = new THREE.Mesh(new THREE.CylinderGeometry(13.4, 13.4, 4.4, 40), new THREE.MeshStandardMaterial({ color: 0xd9d9d4, roughness: 0.7, emissive: 0x666660, emissiveIntensity: 0.7 }));
     viewDrum.name = `${id}-view-drum-glass`;
-    viewDrum.position.set(-108, H - 2.6, -283.5);
+    viewDrum.position.set(-108, H - 2.9, -283.5);
     current.add(viewDrum);
     const viewGlow = new THREE.Mesh(new THREE.CylinderGeometry(11.8, 11.8, 2.6, 32, 1, true), warmGlass);
     viewGlow.name = `${id}-view-drum-glow`;
@@ -816,9 +828,9 @@ export class MarriottMarquis extends SceneComponent {
     for (let i = 0; i < 24; i++) {
       const a = (i / 24) * Math.PI * 2;
       box(`${id}-view-drum-mullion-${i}`, 0.28, 3.9, 0.28,
-        -108 + Math.cos(a) * 12.65, H - 2.6, -283.5 + Math.sin(a) * 12.65, darkMetal);
+        -108 + Math.cos(a) * 13.45, H - 2.9, -283.5 + Math.sin(a) * 13.45, darkMetal);
     }
-    const viewRoof = new THREE.Mesh(new THREE.CylinderGeometry(13.5, 13.5, 0.85, 40),
+    const viewRoof = new THREE.Mesh(new THREE.CylinderGeometry(14.2, 14.2, 0.85, 40),
       new THREE.MeshStandardMaterial({ color: 0xd8d2c6, roughness: 0.8, emissive: 0x55504a, emissiveIntensity: 0.7 }));
     viewRoof.name = `${id}-view-drum-roof`;
     viewRoof.position.set(-108, H - 0.45, -283.5);
