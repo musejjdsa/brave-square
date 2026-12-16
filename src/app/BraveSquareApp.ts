@@ -249,6 +249,20 @@ export class BraveSquareApp {
     // Orthographic review: ?building=<id>&ortho=1&view=<0|45|...|315|top>
     // view 0 = south elevation, increasing clockwise (45 SE, 90 E...).
     const params = new URLSearchParams(window.location.search);
+    // Wireframe review: &wire=1 (with ortho/group/section modes)
+    // replaces mesh materials with a dark wireframe material so
+    // the actual geometry/mesh density can be inspected, e.g.
+    // ?building=<id>&ortho=1&view=90&wire=1 for a wireframe
+    // east (front) elevation. Review-only; scene/exports unaffected.
+    if (params.get('wire') === '1') {
+      const wireMat = new THREE.MeshBasicMaterial({
+        color: 0x3a4148, wireframe: true,
+        transparent: true, opacity: 0.85,
+      });
+      building.group.traverse((obj) => {
+        if (obj instanceof THREE.Mesh) obj.material = wireMat;
+      });
+    }
     // Distinct-part review: ?building=<id>&group=<part>&az=&el=
     // renders one named part group alone (group=all frames the whole
     // building), 3/4 view, camera fitted tight to its bounding box.
