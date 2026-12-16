@@ -51,6 +51,11 @@ export class OneTimesSquare extends SceneComponent {
     }) ?? new THREE.MeshLambertMaterial({ color: 0x2c3e4a });
     const darkMetal = new THREE.MeshLambertMaterial({ color: 0x23282c });
     const roofMat = new THREE.MeshLambertMaterial({ color: 0x3a3f42 });
+    // Dark facade glass for crown (canvas glass reads pale/unlit there).
+    const darkGlass = new THREE.MeshStandardMaterial({
+      color: 0x33495a, roughness: 0.22, metalness: 0.3,
+      emissive: 0x16242f, emissiveIntensity: 0.85,
+    });
 
     // Tier prism from footprint scaled about the centroid.
     const tier = (
@@ -74,7 +79,7 @@ export class OneTimesSquare extends SceneComponent {
 
     tier('bin-1022581-base', 1.0, 0, 12, glass);
     tier('bin-1022581-shaft', 0.97, 12, H - 14, glass);
-    tier('bin-1022581-crown', 0.88, H - 14, H - 4, glass);
+    tier('bin-1022581-crown', 0.88, H - 14, H - 4, darkGlass);
     tier('bin-1022581-roof', 0.8, H - 4, H, roofMat);
 
     // Sign panels fitted to footprint edges (outward-normal offset).
@@ -122,7 +127,6 @@ export class OneTimesSquare extends SceneComponent {
     panel('bin-1022581-sign-north', north[0], north[1], 20, 94, 0x27348c);
 
     // Zipper ticker band + entry canopy at the base (south).
-    panel('bin-1022581-zipper', [14.07, -14.67], [33.15, -14.48], 4.2, 6.2, 0xc8c2b4, 0.55);
     const canopy = new THREE.Mesh(new THREE.BoxGeometry(14, 0.35, 3.4), darkMetal);
     canopy.name = 'bin-1022581-canopy';
     canopy.position.set(23.6, 4, -12.8);
@@ -131,17 +135,57 @@ export class OneTimesSquare extends SceneComponent {
     // Skywalk deck at the 19th storey: wraparound slab cantilevering
     // north, glass windscreen, glass elevator shafts.
     const deckY = H * 0.76;
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(17, 0.7, 24), darkMetal);
-    deck.name = 'bin-1022581-deck';
-    deck.position.set(20, deckY, -55);
-    this.group.add(deck);
+    // Deck slab in segments around the central glass-floor opening
+    // (hole x 15.7-24.3, z -61.8..-48.2): no deck top under cutout.
+    const deckSegs: [string, number, number, number, number][] = [
+      ['west', 4.2, 24, 13.6, -55], ['east', 4.2, 24, 26.4, -55],
+      ['north', 8.6, 5.2, 20, -64.4], ['south', 8.6, 5.2, 20, -45.6],
+    ];
+    for (const [seg, w, d, x, z] of deckSegs) {
+      const part = new THREE.Mesh(new THREE.BoxGeometry(w, 0.7, d), darkMetal);
+      part.name = `bin-1022581-deck-${seg}`;
+      part.position.set(x, deckY, z);
+      this.group.add(part);
+    }
     const windscreenMat = new THREE.MeshLambertMaterial({
       color: 0x9fc4d4, transparent: true, opacity: 0.35,
     });
-    const windscreen = new THREE.Mesh(new THREE.BoxGeometry(20, 2.4, 0.15), windscreenMat);
-    windscreen.name = 'bin-1022581-deck-windscreen';
-    windscreen.position.set(20, deckY + 1.5, -66.9);
-    this.group.add(windscreen);
+    // Full-perimeter glass windscreen (reference: panels all round,
+    // ~2.4 m tall, slim posts at joints, continuous top rail).
+    const deckEdge = { x0: 11.6, x1: 28.4, z0: -66.9, z1: -43.1 };
+    const windPostMats: THREE.Matrix4[] = [];
+    const windPanel = (name: string, w: number, x: number, z: number, ry: number): void => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 2.4, 0.08), windscreenMat);
+      m.name = name; m.position.set(x, deckY + 1.68, z); m.rotation.y = ry;
+      this.group.add(m);
+    };
+    // posts/panels need m4/instanced defined later; collect coords here
+    const windPosts: [number, number][] = [];
+    for (let i = 0; i <= 12; i++) {
+      const x = deckEdge.x0 + (i / 12) * (deckEdge.x1 - deckEdge.x0);
+      windPosts.push([x, deckEdge.z0], [x, deckEdge.z1]);
+    }
+    for (let i = 1; i < 16; i++) {
+      const z = deckEdge.z0 + (i / 16) * (deckEdge.z1 - deckEdge.z0);
+      windPosts.push([deckEdge.x0, z], [deckEdge.x1, z]);
+    }
+    windPanel('bin-1022581-deck-windscreen-north', 16.8, 20, deckEdge.z0, 0);
+    windPanel('bin-1022581-deck-windscreen-south', 16.8, 20, deckEdge.z1, 0);
+    windPanel('bin-1022581-deck-windscreen-west', 23.8, deckEdge.x0, -55, Math.PI / 2);
+    windPanel('bin-1022581-deck-windscreen-east', 23.8, deckEdge.x1, -55, Math.PI / 2);
+    for (const [name, w, x, z, ry] of [
+      ['north', 17, 20, deckEdge.z0, 0], ['south', 17, 20, deckEdge.z1, 0],
+      ['west', 24, deckEdge.x0, -55, Math.PI / 2], ['east', 24, deckEdge.x1, -55, Math.PI / 2],
+    ] as const) {
+      const topRail = new THREE.Mesh(new THREE.BoxGeometry(w, 0.1, 0.14), darkMetal);
+      topRail.name = `bin-1022581-deck-top-rail-${name}`;
+      topRail.position.set(x, deckY + 2.9, z); topRail.rotation.y = ry;
+      this.group.add(topRail);
+      const shoe = new THREE.Mesh(new THREE.BoxGeometry(w, 0.16, 0.2), darkMetal);
+      shoe.name = `bin-1022581-deck-windscreen-shoe-${name}`;
+      shoe.position.set(x, deckY + 0.52, z); shoe.rotation.y = ry;
+      this.group.add(shoe);
+    }
     for (const [i, x] of [16, 24].entries()) {
       const shaft = new THREE.Mesh(new THREE.BoxGeometry(2.6, deckY, 2.6), windscreenMat);
       shaft.name = `bin-1022581-elevator-${i + 1}`;
@@ -160,19 +204,30 @@ export class OneTimesSquare extends SceneComponent {
 
     // Ball mast + 12 ft ball.
     const mast = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.16, 0.32, 20, 8), darkMetal,
+      new THREE.CylinderGeometry(0.34, 0.42, 19, 12), darkMetal,
     );
     mast.name = 'bin-1022581-mast';
-    mast.position.set(cx, H + 10, cz);
+    mast.position.set(cx, H + 9.5, cz + 10);
     this.group.add(mast);
     const ball = new THREE.Mesh(
-      new THREE.SphereGeometry(1.83, 28, 20),
-      new THREE.MeshLambertMaterial({
-        color: 0xe8e2d2, emissive: 0x9a927c, emissiveIntensity: 0.45,
+      new THREE.IcosahedronGeometry(1.83, 2),
+      new THREE.MeshStandardMaterial({
+        // Waterford crystal: pale/clear triangular panels, subtle
+        // internal colour, dark geodesic frame over (ball-core).
+        color: 0xeaf6fb, emissive: 0x8fb8cc, emissiveIntensity: 0.95,
+        roughness: 0.12, metalness: 0.05, flatShading: true,
+        transparent: true, opacity: 0.98,
       }),
     );
+    const ballCore = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(1.5, 1),
+      new THREE.MeshBasicMaterial({ color: 0xbfe3f2 }),
+    );
+    ballCore.name = 'bin-1022581-ball-inner-core';
+    ballCore.position.set(cx, H + 18.5, cz + 10);
+    this.group.add(ballCore);
     ball.name = 'bin-1022581-ball';
-    ball.position.set(cx, H + 16, cz);
+    ball.position.set(cx, H + 18.5, cz + 10);
     this.group.add(ball);
 
     // ---- 20x detail pass: real geometry, instanced where repeated ----
@@ -253,19 +308,9 @@ export class OneTimesSquare extends SceneComponent {
     instanced('bin-1022581-sign-trusses', new THREE.BoxGeometry(0.22, 18, 0.22),
       darkMetal, trussMats);
 
-    // Deck railing posts + rails, elevator mullions.
-    const postMats: THREE.Matrix4[] = [];
-    for (let i = 0; i <= 16; i++) postMats.push(m4(11.8 + i * 1.02, deckY + 1.2, -66.9));
-    for (let i = 0; i <= 20; i++) {
-      postMats.push(m4(11.8, deckY + 1.2, -66.9 + i * 1.15));
-      postMats.push(m4(28.2, deckY + 1.2, -66.9 + i * 1.15));
-    }
-    instanced('bin-1022581-deck-posts', new THREE.CylinderGeometry(0.05, 0.05, 2.4, 6),
-      darkMetal, postMats);
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(17, 0.12, 0.12), darkMetal);
-    rail.name = 'bin-1022581-deck-rail';
-    rail.position.set(20, deckY + 2.45, -66.9);
-    this.group.add(rail);
+    // Windscreen posts at panel joints, aligned shoe-to-rail.
+    instanced('bin-1022581-deck-posts', new THREE.CylinderGeometry(0.045, 0.045, 2.42, 6),
+      darkMetal, windPosts.map(([x, z]) => m4(x, deckY + 1.68, z)));
 
     // Storefront doors + mullions at the base, south face.
     const doorMats: THREE.Matrix4[] = [];
@@ -281,7 +326,7 @@ export class OneTimesSquare extends SceneComponent {
     const pierMats = outer.map(([x, z]) => m4(x, H / 2, z, 0, 1, H, 1));
     instanced('bin-1022581-piers', new THREE.BoxGeometry(0.7, 1, 0.7), darkMetal, pierMats);
     const roofUnits: [number, number, number, number][] = [
-      [18, -30, 4, 3], [26, -42, 5, 4], [20, -48, 3, 2.4], [27, -26, 3, 2],
+      [16.5, -24, 2.6, 1.8], [27.5, -24, 2.6, 1.8],
     ];
     roofUnits.forEach(([x, z, w, h], i) => {
       const unit = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), roofMat);
@@ -289,14 +334,6 @@ export class OneTimesSquare extends SceneComponent {
       unit.position.set(x, H + h / 2, z);
       this.group.add(unit);
     });
-    const latticeMats: THREE.Matrix4[] = [];
-    for (let i = 0; i < 12; i++) {
-      const y = H + 1 + i * 1.6;
-      latticeMats.push(m4(cx - 0.8, y, cz), m4(cx + 0.8, y, cz),
-        m4(cx, y, cz - 0.8), m4(cx, y, cz + 0.8));
-    }
-    instanced('bin-1022581-mast-lattice', new THREE.BoxGeometry(0.12, 1.7, 0.12),
-      darkMetal, latticeMats);
 
     // ---- Second 20x pass: 1:1 detail density ----
     const edges: [string, [number, number], [number, number]][] = [
@@ -338,8 +375,6 @@ export class OneTimesSquare extends SceneComponent {
         }
       }
     }
-    instanced('bin-1022581-led-modules', new THREE.BoxGeometry(0.85, 1.7, 0.12),
-      new THREE.MeshBasicMaterial({ color: 0xdfe8ee }), ledMats);
 
     // Ball crystal facets.
     const facetMats: THREE.Matrix4[] = [];
@@ -347,20 +382,16 @@ export class OneTimesSquare extends SceneComponent {
       const phi = Math.acos(1 - 2 * (i + 0.5) / 240);
       const theta = Math.PI * (1 + Math.sqrt(5)) * i;
       facetMats.push(m4(
-        cx + 1.86 * Math.sin(phi) * Math.cos(theta),
-        H + 16 + 1.86 * Math.cos(phi),
-        cz + 1.86 * Math.sin(phi) * Math.sin(theta),
+        cx + 1.84 * Math.sin(phi) * Math.cos(theta),
+        H + 18.5 + 1.84 * Math.cos(phi),
+        cz + 10 + 1.84 * Math.sin(phi) * Math.sin(theta),
       ));
     }
-    instanced('bin-1022581-ball-facets', new THREE.OctahedronGeometry(0.22),
-      new THREE.MeshLambertMaterial({ color: 0xf2ead2, emissive: 0xa79b78, emissiveIntensity: 0.7 }),
+    instanced('bin-1022581-ball-facets', new THREE.OctahedronGeometry(0.09),
+      new THREE.MeshStandardMaterial({ color: 0xe8f1f3, emissive: 0x7d93a5, emissiveIntensity: 0.45, roughness: 0.1, metalness: 0.05, flatShading: true }),
       facetMats);
 
-    // Deck glass panels + elevator frame grid.
-    const glassPanelMats: THREE.Matrix4[] = [];
-    for (let i = 0; i < 14; i++) glassPanelMats.push(m4(12.4 + i * 1.18, deckY + 1.25, -66.85));
-    instanced('bin-1022581-deck-glass', new THREE.BoxGeometry(1.1, 2.3, 0.06),
-      windscreenMat, glassPanelMats);
+    // Elevator frame grid.
     const elevatorFrameMats: THREE.Matrix4[] = [];
     for (const x of [16, 24]) {
       for (let i = 0; i < 20; i++) elevatorFrameMats.push(m4(x, 2 + i * (deckY / 20), -57.6));
@@ -381,16 +412,16 @@ export class OneTimesSquare extends SceneComponent {
     const parapetMats: THREE.Matrix4[] = [];
     for (const [, from, to] of edges) {
       const length = Math.hypot(to[0]-from[0], to[1]-from[1]);
-      const n = Math.round(length / 1.4);
+      const n = Math.round(length / 4.5);
       for (let i = 0; i <= n; i++) {
-        const [x, z, ry] = edgePoint(from, to, i / n, -0.4);
-        parapetMats.push(m4(x, H + 0.6, z, ry));
+        const [x, z, ry] = edgePoint(from, to, i / n, 0);
+        parapetMats.push(m4(cx + (x - cx) * 0.79, H + 0.4, cz + (z - cz) * 0.79, ry));
       }
     }
-    instanced('bin-1022581-parapet-posts', new THREE.BoxGeometry(0.1, 1.2, 0.1),
+    instanced('bin-1022581-parapet-posts', new THREE.BoxGeometry(0.09, 0.8, 0.09),
       darkMetal, parapetMats);
     const ventMats: THREE.Matrix4[] = [];
-    for (let i = 0; i < 10; i++) ventMats.push(m4(17 + (i % 5) * 2.6, H + 0.8, -28 - Math.floor(i / 5) * 12));
+    for (let i = 0; i < 4; i++) ventMats.push(m4(17.5 + i * 3, H + 0.7, -20.5));
     instanced('bin-1022581-roof-vents', new THREE.CylinderGeometry(0.45, 0.55, 1.6, 10),
       roofMat, ventMats);
 
@@ -401,11 +432,6 @@ export class OneTimesSquare extends SceneComponent {
     hero.name = 'bin-1022581-hero-screen';
     hero.position.set(27.5, 52, -13.7);
     this.group.add(hero);
-    const heroFace = new THREE.Mesh(new THREE.PlaneGeometry(10.4, 61),
-      new THREE.MeshBasicMaterial({ color: 0x2e4a5e }));
-    heroFace.name = 'bin-1022581-hero-face';
-    heroFace.position.set(27.5, 52, -13.42);
-    this.group.add(heroFace);
     // Projecting glass elevator shaft, south-west, full height.
     const shaft = new THREE.Mesh(new THREE.BoxGeometry(3.2, H - 6, 3.2), windscreenMat);
     shaft.name = 'bin-1022581-elevator-shaft-sw';
@@ -429,45 +455,116 @@ export class OneTimesSquare extends SceneComponent {
     // Skywalk central glass-floor cutout: frame + inner railing.
     const cutFrame = new THREE.Mesh(new THREE.BoxGeometry(9, 0.3, 14), darkMetal);
     cutFrame.name = 'bin-1022581-deck-cutout-frame';
-    cutFrame.position.set(20, deckY + 0.35, -55);
+    cutFrame.position.set(20, deckY + 0.38, -55); cutFrame.scale.set(1, 0.35, 1); cutFrame.visible = false;
     this.group.add(cutFrame);
     const cutGlass = new THREE.Mesh(new THREE.BoxGeometry(8.4, 0.18, 13.4), windscreenMat);
     cutGlass.name = 'bin-1022581-deck-cutout-glass';
-    cutGlass.position.set(20, deckY + 0.42, -55);
+    cutGlass.position.set(20, deckY + 0.56, -55); cutGlass.visible = false;
     this.group.add(cutGlass);
+    // Inner glass railing around cutout: panels + posts + top rail.
+    for (const [seg, w, x, z, ry] of [
+      ['north', 8.6, 20, -61.8, 0], ['south', 8.6, 20, -48.2, 0],
+      ['west', 13.6, 15.7, -55, Math.PI / 2], ['east', 13.6, 24.3, -55, Math.PI / 2],
+    ] as const) {
+      const panelMesh = new THREE.Mesh(new THREE.BoxGeometry(w, 1.05, 0.07), windscreenMat);
+      panelMesh.name = `bin-1022581-deck-inner-glass-${seg}`;
+      panelMesh.position.set(x, deckY + 1.0, z); panelMesh.rotation.y = ry;
+      this.group.add(panelMesh);
+      const innerRail = new THREE.Mesh(new THREE.BoxGeometry(w, 0.09, 0.13), darkMetal);
+      innerRail.name = `bin-1022581-deck-inner-rail-${seg}`;
+      innerRail.position.set(x, deckY + 1.56, z); innerRail.rotation.y = ry;
+      this.group.add(innerRail);
+    }
     const innerPostMats: THREE.Matrix4[] = [];
-    for (let i = 0; i <= 8; i++) {
-      innerPostMats.push(m4(15.7 + i * 1.08, deckY + 1.2, -61.8));
-      innerPostMats.push(m4(15.7 + i * 1.08, deckY + 1.2, -48.2));
+    for (let i = 0; i <= 6; i++) {
+      innerPostMats.push(m4(15.7 + i * 1.43, deckY + 1.0, -61.8));
+      innerPostMats.push(m4(15.7 + i * 1.43, deckY + 1.0, -48.2));
     }
-    for (let i = 0; i <= 12; i++) {
-      innerPostMats.push(m4(15.7, deckY + 1.2, -61.8 + i * 1.13));
-      innerPostMats.push(m4(24.3, deckY + 1.2, -61.8 + i * 1.13));
+    for (let i = 1; i < 10; i++) {
+      innerPostMats.push(m4(15.7, deckY + 1.0, -61.8 + i * 1.36));
+      innerPostMats.push(m4(24.3, deckY + 1.0, -61.8 + i * 1.36));
     }
-    instanced('bin-1022581-deck-inner-posts', new THREE.CylinderGeometry(0.05, 0.05, 2.4, 6),
+    instanced('bin-1022581-deck-inner-posts', new THREE.CylinderGeometry(0.04, 0.04, 1.1, 6),
       darkMetal, innerPostMats);
-    // Dark fascia band under deck + underside sign panel.
-    const fascia = new THREE.Mesh(new THREE.BoxGeometry(17.4, 1.6, 24.4), darkMetal);
-    fascia.name = 'bin-1022581-deck-fascia';
-    fascia.position.set(20, deckY - 0.9, -55);
-    this.group.add(fascia);
-    const underSign = new THREE.Mesh(new THREE.BoxGeometry(14, 1.2, 0.3),
+    // Pale segmented fascia (reference: smooth light panels with
+    // vertical seams) flush with deck edges, no corner overlaps.
+    const fasciaMat = new THREE.MeshStandardMaterial({ color: 0xb9bcbe, roughness: 0.55, metalness: 0.25 });
+    for (const [seg, w, x, z, ry] of [
+      ['north', 17, 20, -67.02, 0], ['south', 17, 20, -42.98, 0],
+      ['west', 24, 11.48, -55, Math.PI / 2], ['east', 24, 28.52, -55, Math.PI / 2],
+    ] as const) {
+      const fascia = new THREE.Mesh(new THREE.BoxGeometry(w, 1.15, 0.18), fasciaMat);
+      fascia.name = `bin-1022581-deck-fascia-${seg}`;
+      fascia.position.set(x, deckY - 0.22, z); fascia.rotation.y = ry;
+      this.group.add(fascia);
+    }
+    const seamMats: THREE.Matrix4[] = [];
+    for (let i = 1; i < 8; i++) {
+      seamMats.push(m4(11.5 + i * 2.125, deckY - 0.22, -67.13));
+      seamMats.push(m4(11.5 + i * 2.125, deckY - 0.22, -42.87));
+    }
+    for (let i = 1; i < 11; i++) {
+      seamMats.push(m4(11.37, deckY - 0.22, -67 + i * 2.18, Math.PI / 2));
+      seamMats.push(m4(28.63, deckY - 0.22, -67 + i * 2.18, Math.PI / 2));
+    }
+    instanced('bin-1022581-deck-fascia-seams', new THREE.BoxGeometry(0.07, 1.15, 0.05),
+      darkMetal, seamMats);
+    // Flush transverse beams under deck + two angled supports to tower.
+    const beamMats: THREE.Matrix4[] = [];
+    for (const x of [12.8, 14.6, 25.4, 27.2]) beamMats.push(m4(x, deckY - 0.62, -55, 0, 1, 1, 1));
+    instanced('bin-1022581-deck-beams-side', new THREE.BoxGeometry(0.3, 0.5, 23.6),
+      darkMetal, beamMats);
+    const beamMats2: THREE.Matrix4[] = [];
+    for (let i = 0; i <= 4; i++) {
+      beamMats2.push(m4(16.5 + i * 1.75, deckY - 0.62, -64.4));
+      beamMats2.push(m4(16.5 + i * 1.75, deckY - 0.62, -45.6));
+    }
+    instanced('bin-1022581-deck-beams-ends', new THREE.BoxGeometry(0.3, 0.5, 5.0),
+      darkMetal, beamMats2);
+    for (const x of [15, 25]) {
+      const from = new THREE.Vector3(x, deckY - 7, -57.5);
+      const to = new THREE.Vector3(x, deckY - 0.8, -65.5);
+      const len = from.distanceTo(to);
+      const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, len, 10), darkMetal);
+      strut.name = `bin-1022581-deck-support-${x}`;
+      strut.position.copy(from).add(to).multiplyScalar(0.5);
+      strut.lookAt(to); strut.rotateX(Math.PI / 2);
+      this.group.add(strut);
+    }
+    // Recessed glass at bottom of opening + inner frame walls.
+    const cutWell = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.16, 13.6),
+      new THREE.MeshStandardMaterial({ color: 0x9fc8d4, roughness: 0.15, metalness: 0.2,
+        emissive: 0x39525e, emissiveIntensity: 0.7, transparent: true, opacity: 0.85 }));
+    cutWell.name = 'bin-1022581-deck-cutout-well-glass';
+    cutWell.position.set(20, deckY - 0.95, -55);
+    this.group.add(cutWell);
+    for (const [seg, w, d, x, z] of [
+      ['west', 0.18, 13.6, 15.7, -55], ['east', 0.18, 13.6, 24.3, -55],
+      ['north', 8.6, 0.18, 20, -61.8], ['south', 8.6, 0.18, 20, -48.2],
+    ] as const) {
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(w, 1.35, d), darkMetal);
+      wall.name = `bin-1022581-deck-cutout-wall-${seg}`;
+      wall.position.set(x, deckY - 0.3, z);
+      this.group.add(wall);
+    }
+    const underSign = new THREE.Mesh(new THREE.BoxGeometry(14, 1.7, 0.18),
       new THREE.MeshBasicMaterial({ color: 0x101418 }));
     underSign.name = 'bin-1022581-deck-underside-sign';
-    underSign.position.set(20, deckY - 2.2, -66.5);
+    underSign.position.set(20, deckY - 1.25, -65.6);
+    underSign.rotation.x = -0.62;
     this.group.add(underSign);
 
     // ---- Round 2 reference corrections ----
     // Stepped pyramid crown tiers.
-    tier('bin-1022581-crown-step-1', 0.72, H, H + 4, windscreenMat);
-    tier('bin-1022581-crown-step-2', 0.55, H + 4, H + 7.5, windscreenMat);
-    tier('bin-1022581-crown-step-3', 0.38, H + 7.5, H + 10.5, windscreenMat);
-    const finial = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.3, 4, 8), darkMetal);
+    tier('bin-1022581-crown-step-1', 0.72, H, H + 4, darkGlass);
+    tier('bin-1022581-crown-step-2', 0.55, H + 4, H + 7.5, darkGlass);
+    tier('bin-1022581-crown-step-3', 0.38, H + 7.5, H + 10.5, darkGlass);
+    const finial = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.14, 3.4, 8), darkMetal);
     finial.name = 'bin-1022581-finial';
-    finial.position.set(cx, H + 12.5, cz);
+    finial.position.set(cx, H + 21.8, cz + 10);
     this.group.add(finial);
     // Overhanging terrace ring below crown.
-    tier('bin-1022581-terrace-ring', 1.04, H - 9, H - 7.6, darkMetal);
+    tier('bin-1022581-terrace-ring', 1.03, H - 7.2, H - 5.9, darkMetal);
     // West hero screen (tall black panel).
     const [wx, wz, wry] = edgePoint(west[0], west[1], 0.5, 0.9);
     const westScreen = new THREE.Mesh(new THREE.BoxGeometry(16, 44, 0.5),
@@ -481,32 +578,70 @@ export class OneTimesSquare extends SceneComponent {
       new THREE.MeshBasicMaterial({ color: 0xf26a1b }));
     orangeTicker.name = 'bin-1022581-ticker-orange';
     orangeTicker.position.set(23.6, 8.6, -13.75);
-    this.group.add(orangeTicker);
+    orangeTicker.visible = false; this.group.add(orangeTicker);
     const purpleRibbon = new THREE.Mesh(new THREE.BoxGeometry(19, 0.8, 1.6),
       new THREE.MeshBasicMaterial({ color: 0x7a4fd0 }));
     purpleRibbon.name = 'bin-1022581-entrance-ribbon';
     purpleRibbon.position.set(23.6, 5.2, -13.2);
-    this.group.add(purpleRibbon);
-    // Grated roof platform + diagonal ball braces.
-    const platform = new THREE.Mesh(new THREE.BoxGeometry(13, 0.35, 16),
+    purpleRibbon.visible = false; this.group.add(purpleRibbon);
+    // Grated ball platform at crown apex (reference: compact steel
+    // platform + catwalk railing around mast, braces to collar).
+    const platform = new THREE.Mesh(new THREE.BoxGeometry(7.5, 0.28, 9.5),
       new THREE.MeshLambertMaterial({ color: 0x565d63 }));
     platform.name = 'bin-1022581-roof-platform';
-    platform.position.set(cx, H + 0.4, cz);
+    platform.position.set(cx, H + 10.65, cz + 10);
     this.group.add(platform);
-    const braceMats: THREE.Matrix4[] = [];
-    for (const [dx, dz] of [[-6, -7], [6, -7], [-6, 7], [6, 7]] as const) {
-      const brace = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 15, 8), darkMetal);
-      brace.name = `bin-1022581-ball-brace-${dx}-${dz}`;
-      brace.position.set(cx + dx / 2, H + 7, cz + dz / 2);
-      brace.lookAt(cx, H + 14, cz);
+    const grateMats: THREE.Matrix4[] = [];
+    for (let i = 0; i < 14; i++) grateMats.push(m4(cx - 3.25 + i * 0.5, H + 10.82, cz + 10));
+    instanced('bin-1022581-platform-grate', new THREE.BoxGeometry(0.14, 0.06, 9.3),
+      darkMetal, grateMats);
+    for (const [dx, dz] of [[-3.4, -4.4], [3.4, -4.4], [-3.4, 4.4], [3.4, 4.4]] as const) {
+      const from = new THREE.Vector3(cx + dx, H + 10.8, cz + 10 + dz);
+      const to = new THREE.Vector3(cx, H + 14.2, cz + 10);
+      const len = from.distanceTo(to);
+      const brace = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, len, 8), darkMetal);
+      brace.name = `bin-1022581-mast-brace-${dx}-${dz}`;
+      brace.position.copy(from).add(to).multiplyScalar(0.5);
+      brace.lookAt(to);
       brace.rotateX(Math.PI / 2);
       this.group.add(brace);
     }
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.08, 8, 24), darkMetal);
+    collar.name = 'bin-1022581-mast-collar';
+    collar.position.set(cx, H + 14.2, cz + 10);
+    collar.rotation.x = Math.PI / 2;
+    this.group.add(collar);
+    const railPostMats: THREE.Matrix4[] = [];
+    for (let i = 0; i <= 6; i++) {
+      railPostMats.push(m4(cx - 3.6 + i * 1.2, H + 11.35, cz + 5.4));
+      railPostMats.push(m4(cx - 3.6 + i * 1.2, H + 11.35, cz + 14.6));
+    }
+    for (let i = 1; i < 8; i++) {
+      railPostMats.push(m4(cx - 3.6, H + 11.35, cz + 5.4 + i * 1.15));
+      railPostMats.push(m4(cx + 3.6, H + 11.35, cz + 5.4 + i * 1.15));
+    }
+    instanced('bin-1022581-catwalk-posts', new THREE.CylinderGeometry(0.04, 0.04, 1.15, 6),
+      darkMetal, railPostMats);
+    for (const [name, w, d, x, z, y] of [
+      ['north', 7.3, 0.07, cx, cz + 5.4, H + 11.95], ['south', 7.3, 0.07, cx, cz + 14.6, H + 11.95],
+      ['west', 0.07, 9.3, cx - 3.6, cz + 10, H + 11.95], ['east', 0.07, 9.3, cx + 3.6, cz + 10, H + 11.95],
+      ['north-mid', 7.3, 0.05, cx, cz + 5.4, H + 11.4], ['south-mid', 7.3, 0.05, cx, cz + 14.6, H + 11.4],
+      ['west-mid', 0.05, 9.3, cx - 3.6, cz + 10, H + 11.4], ['east-mid', 0.05, 9.3, cx + 3.6, cz + 10, H + 11.4],
+    ] as const) {
+      const railBar = new THREE.Mesh(new THREE.BoxGeometry(w, 0.07, d), darkMetal);
+      railBar.name = `bin-1022581-catwalk-rail-${name}`;
+      railBar.position.set(x, y, z);
+      this.group.add(railBar);
+    }
+    const rungMats: THREE.Matrix4[] = [];
+    for (let i = 0; i < 12; i++) rungMats.push(m4(cx + 0.5, H + 11 + i * 0.55, cz + 10));
+    instanced('bin-1022581-mast-ladder-rungs', new THREE.BoxGeometry(0.07, 0.07, 0.5),
+      darkMetal, rungMats);
     // Darken ball facets toward crystal red/white geodesic read.
-    const ballGlow = new THREE.Mesh(new THREE.SphereGeometry(1.7, 24, 18),
-      new THREE.MeshBasicMaterial({ color: 0xc23b3b }));
+    const ballGlow = new THREE.Mesh(new THREE.IcosahedronGeometry(1.86, 2),
+      new THREE.MeshBasicMaterial({ color: 0x2a2d30, wireframe: true }));
     ballGlow.name = 'bin-1022581-ball-core';
-    ballGlow.position.set(cx, H + 16, cz);
+    ballGlow.position.set(cx, H + 18.5, cz + 10);
     this.group.add(ballGlow);
 
     // ---- Guidance from Sampson's stylized example ----
@@ -522,40 +657,78 @@ export class OneTimesSquare extends SceneComponent {
       return new THREE.MeshBasicMaterial({ map: tex });
     };
     const heroArt = screenArt('hero', 11, 62, (c) => {
-      const g = c.createLinearGradient(0, 0, 0, c.canvas.height);
-      g.addColorStop(0, '#101820'); g.addColorStop(1, '#1d3a4d');
-      c.fillStyle = g; c.fillRect(0, 0, c.canvas.width, c.canvas.height);
-      c.fillStyle = '#ffffff'; c.font = 'bold 54px system-ui';
-      c.fillText('one', 36, 90); c.fillText('times', 36, 150); c.fillText('square', 36, 210);
+      c.fillStyle = '#0d1116'; c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+      c.fillStyle = '#ffffff'; c.font = 'bold 64px system-ui';
+      c.fillText('one', 36, 100); c.fillText('times', 36, 170); c.fillText('square', 36, 240);
       c.fillStyle = '#d92323'; c.beginPath();
-      c.arc(256, c.canvas.height * 0.55, 120, 0, Math.PI * 2); c.fill();
-      c.fillStyle = '#ffffff'; c.font = 'bold 44px system-ui';
-      c.fillText('RESERVE', 36, c.canvas.height - 160);
-      c.fillText('NOW', 36, c.canvas.height - 105);
+      c.arc(256, c.canvas.height * 0.42, 105, 0, Math.PI * 2); c.fill();
+      c.save();
+      c.translate(120, c.canvas.height * 0.88); c.rotate(-Math.PI / 2);
+      c.fillStyle = '#ffffff'; c.font = 'bold 92px system-ui';
+      c.fillText('RESERVE NOW', 0, 0);
+      c.restore();
+      c.fillStyle = '#ffffff'; c.font = 'bold 46px system-ui';
+      c.fillText('OPENING', 190, c.canvas.height * 0.72);
+      c.fillText('2025', 190, c.canvas.height * 0.72 + 58);
+      c.font = '34px system-ui';
+      c.fillText('onetimessquare.com', 150, c.canvas.height - 70);
     });
     const heroArtMesh = new THREE.Mesh(new THREE.PlaneGeometry(10.4, 61), heroArt);
     heroArtMesh.name = 'bin-1022581-hero-art';
     heroArtMesh.position.set(27.5, 52, -13.38);
     this.group.add(heroArtMesh);
     // North terrace slab (17th floor) + deck space truss.
-    const terrace = new THREE.Mesh(new THREE.BoxGeometry(16, 0.6, 22),
-      new THREE.MeshStandardMaterial({ color: 0xc9c6bf, roughness: 0.8 }));
+    const terrace = new THREE.Mesh(new THREE.BoxGeometry(13.1, 0.55, 12.1),
+      new THREE.MeshStandardMaterial({ color: 0x9fb6b4, roughness: 0.8 }));
     terrace.name = 'bin-1022581-north-terrace';
-    terrace.position.set(20, 66.5, -52);
+    terrace.position.set(20, 66.5, -58);
     this.group.add(terrace);
-    const trussStruts: THREE.Matrix4[] = [];
-    for (let i = 0; i <= 8; i++) {
-      trussStruts.push(m4(12.5 + i * 1.9, deckY - 3.4, -66));
-      trussStruts.push(m4(12.5 + i * 1.9, deckY - 3.4, -44));
+    const terraceFascia = new THREE.Mesh(new THREE.BoxGeometry(13.3, 0.7, 12.3),
+      new THREE.MeshStandardMaterial({ color: 0x8d9296, roughness: 0.55, metalness: 0.25 }));
+    terraceFascia.name = 'bin-1022581-north-terrace-fascia';
+    terraceFascia.position.set(20, 66.05, -58);
+    this.group.add(terraceFascia);
+    for (const [seg, w, x, z, ry] of [
+      ['north', 13.1, 20, -63.95, 0],
+      ['west', 12.1, 13.55, -58, Math.PI / 2], ['east', 12.1, 26.45, -58, Math.PI / 2],
+    ] as const) {
+      const railGlass = new THREE.Mesh(new THREE.BoxGeometry(w, 1.05, 0.07), windscreenMat);
+      railGlass.name = `bin-1022581-north-terrace-rail-${seg}`;
+      railGlass.position.set(x, 67.3, z); railGlass.rotation.y = ry;
+      this.group.add(railGlass);
+      const railTop = new THREE.Mesh(new THREE.BoxGeometry(w, 0.09, 0.13), darkMetal);
+      railTop.name = `bin-1022581-north-terrace-rail-top-${seg}`;
+      railTop.position.set(x, 67.86, z); railTop.rotation.y = ry;
+      this.group.add(railTop);
     }
-    instanced('bin-1022581-deck-truss', new THREE.BoxGeometry(0.28, 5.5, 0.28),
-      new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: 0.45, metalness: 0.45 }),
-      trussStruts);
+    const terracePostMats: THREE.Matrix4[] = [];
+    for (let i = 0; i <= 8; i++) terracePostMats.push(m4(13.55 + i * 1.61, 67.3, -63.95));
+    for (let i = 1; i < 8; i++) {
+      terracePostMats.push(m4(13.55, 67.3, -63.95 + i * 1.49));
+      terracePostMats.push(m4(26.45, 67.3, -63.95 + i * 1.49));
+    }
+    instanced('bin-1022581-north-terrace-posts', new THREE.CylinderGeometry(0.04, 0.04, 1.1, 6),
+      darkMetal, terracePostMats);
+    for (const x of [15.5, 24.5]) {
+      const from = new THREE.Vector3(x, 60.5, -57.5);
+      const to = new THREE.Vector3(x, 65.8, -62.5);
+      const len = from.distanceTo(to);
+      const bracket = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, len, 10), darkMetal);
+      bracket.name = `bin-1022581-north-terrace-bracket-${x}`;
+      bracket.position.copy(from).add(to).multiplyScalar(0.5);
+      bracket.lookAt(to); bracket.rotateX(Math.PI / 2);
+      this.group.add(bracket);
+    }
     // Year numerals under ball.
-    const numerals = new THREE.Mesh(new THREE.BoxGeometry(9, 2.2, 0.4),
-      new THREE.MeshBasicMaterial({ color: 0xffe3a0 }));
+    const numerals = new THREE.Mesh(new THREE.BoxGeometry(7, 1.8, 0.35),
+      screenArt('numerals', 9, 2.2, (c) => {
+        c.fillStyle = '#101418'; c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+        c.fillStyle = '#ffe3a0'; c.font = 'bold 150px system-ui';
+        c.textAlign = 'center';
+        c.fillText(String(new Date().getFullYear() + 1), c.canvas.width / 2, c.canvas.height * 0.78);
+      }));
     numerals.name = 'bin-1022581-year-numerals';
-    numerals.position.set(cx, H + 3.2, cz + 6.5);
+    numerals.position.set(cx, H + 8.6, cz + 15.8);
     this.group.add(numerals);
     // Correct ticker heights: blue 4ft base ticker, green 3ft marquee.
     const blueTicker = new THREE.Mesh(new THREE.BoxGeometry(19.5, 1.2, 0.4),
@@ -563,5 +736,60 @@ export class OneTimesSquare extends SceneComponent {
     blueTicker.name = 'bin-1022581-ticker-blue';
     blueTicker.position.set(23.6, 5.9, -13.8);
     this.group.add(blueTicker);
+    const textPlane = (name: string, w: number, h: number, x: number, y: number, z: number,
+      bg: string, fg: string, text: string, fontPx: number): void => {
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
+        screenArt(name, w, h, (c) => {
+          c.fillStyle = bg; c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+          c.fillStyle = fg; c.font = `bold ${fontPx}px system-ui`;
+          c.textAlign = 'center'; c.textBaseline = 'middle';
+          const lines = text.split('\n');
+          lines.forEach((line, i) => c.fillText(line, c.canvas.width / 2,
+            c.canvas.height * (i + 0.5) / lines.length));
+        }));
+      mesh.name = name;
+      mesh.position.set(x, y, z);
+      this.group.add(mesh);
+    };
+    textPlane('bin-1022581-name-sign-text', 5.3, 4.3, 18.5, 16, -13.56,
+      '#d92323', '#ffffff', 'one\ntimes\nsquare', 92);
+    textPlane('bin-1022581-ticker-green-text', 19.3, 1.05, 23.6, 10.5, -13.56,
+      '#39d353', '#062b10', 'BUY TICKETS NOW · SKYWALK NOW OPEN', 20);
+    textPlane('bin-1022581-ticker-blue-text', 19.3, 1.15, 23.6, 5.9, -13.56,
+      '#1b3fae', '#ffffff', 'onetimessquare.com', 22);
+    // West screen lettering, proud of west panel.
+    const [wtx, wtz, wtry] = edgePoint(west[0], west[1], 0.5, 1.45);
+    const westText = new THREE.Mesh(new THREE.BoxGeometry(15, 42, 0.3),
+      screenArt('west', 15, 42, (c) => {
+        c.fillStyle = '#0d0f12'; c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+        c.fillStyle = '#ffffff'; c.font = 'bold 58px system-ui'; c.textAlign = 'center';
+        c.fillText('home to the', c.canvas.width / 2, c.canvas.height * 0.32);
+        c.fillText("New Year's", c.canvas.width / 2, c.canvas.height * 0.42);
+        c.fillText('Eve Ball', c.canvas.width / 2, c.canvas.height * 0.52);
+        c.fillStyle = '#d92323'; c.beginPath();
+        c.arc(c.canvas.width / 2, c.canvas.height * 0.68, 80, 0, Math.PI * 2); c.fill();
+      }));
+    westText.name = 'bin-1022581-west-screen-text';
+    westText.position.set(wtx, 38, wtz);
+    westText.rotation.y = wtry;
+    this.group.add(westText);
+    const deckTopMat = new THREE.MeshStandardMaterial({ color: 0xd8d5cc, roughness: 0.85 });
+    for (const [seg, w, d, x, z] of deckSegs) {
+      const part = new THREE.Mesh(new THREE.BoxGeometry(w - 0.15, 0.12, d - 0.15), deckTopMat);
+      part.name = `bin-1022581-deck-top-${seg}`;
+      part.position.set(x, deckY + 0.42, z);
+      this.group.add(part);
+    }
+    const underText = new THREE.Mesh(new THREE.PlaneGeometry(13.5, 1.55),
+      screenArt('under', 13.5, 1.1, (c) => {
+        c.fillStyle = '#101418'; c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+        c.fillStyle = '#ffffff'; c.font = 'bold 30px system-ui';
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText('one times square', c.canvas.width / 2, c.canvas.height / 2);
+      }));
+    underText.name = 'bin-1022581-deck-underside-text';
+    underText.position.set(20, deckY - 1.38, -65.82);
+    underText.rotation.set(-0.62, Math.PI, 0);
+    this.group.add(underText);
   }
 }
