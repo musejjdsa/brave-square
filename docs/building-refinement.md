@@ -203,3 +203,9 @@ named, labels concise, auto-push when done.
 - Refinement rounds: if after a round more refinements are needed,
   perform another round, up to 3 rounds total. Aim: as accurate as
   reasonably possible for a Three.js demo.
+- Close-up inspection (official procedure): in addition to the 9
+  whole-building orthographic views, take close-up images of
+  corners and detailed areas. Specifically look for: surfaces
+  competing for z-index rendering (flicker/z-fighting), objects
+  extending undesirably through other objects, and occluded signs,
+  letters, or other key elements.
