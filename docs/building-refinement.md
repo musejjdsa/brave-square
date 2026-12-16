@@ -234,3 +234,14 @@ named, labels concise, auto-push when done.
 - Posters/sheets can and probably should be committed together
   with the changes to the building .ts file itself (same commit),
   rather than as separate commits.
+- Cross-section review (2026-12-16): `?building=<id>&section=1`
+  cuts east-west through the building centre with a clipping
+  plane (near/north half removed, orthographic camera north
+  looking south, grid-east screen-left, matching published
+  section drawings) over a named 10 m grid with cut outline and
+  ground line. `section=ns` cuts north-south (west half removed,
+  camera west looking east); `&cut=<metres>` offsets the plane
+  from the centre (+z ew, +x ns). Use it to compare atrium /
+  setback-volume depths and levels against reference sections
+  side-by-side; reference images and any comparison containing
+  them are local-only, never committed.
