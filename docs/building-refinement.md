@@ -231,3 +231,6 @@ named, labels concise, auto-push when done.
   with the building itself properly.
 - Record remaining gaps in the building file as a grep-able
   comment (REFINEMENT-GAPS) so later refinements are easy to find.
+- Posters/sheets can and probably should be committed together
+  with the changes to the building .ts file itself (same commit),
+  rather than as separate commits.
