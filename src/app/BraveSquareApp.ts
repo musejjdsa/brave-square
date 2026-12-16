@@ -244,6 +244,63 @@ export class BraveSquareApp {
     // Orthographic review: ?building=<id>&ortho=1&view=<0|45|...|315|top>
     // view 0 = south elevation, increasing clockwise (45 SE, 90 E...).
     const params = new URLSearchParams(window.location.search);
+    // Distinct-part review: ?building=<id>&group=<part>&az=&el=
+    // renders one named part group alone (group=all frames the whole
+    // building), 3/4 view, camera fitted tight to its bounding box.
+    // az = compass direction the camera sits in (0 N, 90 E), el =
+    // elevation degrees above the part centre.
+    const groupName = params.get('group');
+    if (groupName) {
+      const target = groupName === 'all'
+        ? building.group
+        : building.group.children.find(
+            (c) => c.name === `${id}-${groupName}` || c.name === groupName,
+          );
+      if (target) {
+        if (target !== building.group) {
+          for (const child of building.group.children) {
+            child.visible = child === target;
+          }
+        }
+        disc.visible = false;
+        this.#scene.background = new THREE.Color(0xffffff);
+        this.#scene.fog = null;
+        this.#hud.style.display = 'none';
+        this.#minimap.style.display = 'none';
+        this.#touch.element.style.display = 'none';
+        const bbox = new THREE.Box3().setFromObject(target);
+        const centre = bbox.getCenter(new THREE.Vector3());
+        const az = ((Number(params.get('az') ?? 45)) * Math.PI) / 180;
+        const el = ((Number(params.get('el') ?? 28)) * Math.PI) / 180;
+        const dir = new THREE.Vector3(
+          Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el),
+        );
+        const right = new THREE.Vector3().crossVectors(
+          dir, new THREE.Vector3(0, 1, 0),
+        ).normalize();
+        const up = new THREE.Vector3().crossVectors(right, dir).normalize();
+        const tanV = Math.tan((68 / 2) * Math.PI / 180);
+        const tanH = tanV * (window.innerWidth / window.innerHeight);
+        let dist = 1;
+        for (const x of [bbox.min.x, bbox.max.x])
+          for (const y of [bbox.min.y, bbox.max.y])
+            for (const z of [bbox.min.z, bbox.max.z]) {
+              const rel = new THREE.Vector3(x, y, z).sub(centre);
+              const depth = rel.dot(dir);
+              dist = Math.max(
+                dist,
+                depth + Math.abs(rel.dot(right)) / tanH,
+                depth + Math.abs(rel.dot(up)) / tanV,
+              );
+            }
+        dist *= 1.06;
+        this.#player.x = centre.x + dir.x * dist;
+        this.#player.z = centre.z + dir.z * dist;
+        this.#player.y = centre.y + dir.y * dist - this.#player.eyeHeight;
+        this.#player.heading = Math.atan2(-dir.x, dir.z);
+        this.#player.pitch = -el;
+      }
+    }
     if (params.get('ortho') === '1') {
       const pts = building.record.footprint.flatMap((poly) => poly.outer);
       const diag = Math.hypot(
