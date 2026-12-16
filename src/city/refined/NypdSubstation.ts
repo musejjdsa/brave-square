@@ -229,8 +229,9 @@ export class NypdSubstation extends SceneComponent {
 
     /* ---------- plinth, core, piers ---------- */
     box('plinth', width + 0.5, 0.18, depth + 0.5, cx, 0.09, cz, stone);
-    box('core', width - 1.6, H - 0.18, depth - 1.6, cx, 0.18 + (H - 0.18) / 2, cz, interior);
-    box('interior-glow', width - 0.55, 2.6, depth - 0.55, cx, 1.55, cz, warmGlow);
+    box('core', width - 1.6, H - 0.18, depth - 5.2, cx, 0.18 + (H - 0.18) / 2, cz + 1.1, interior);
+    box('interior-glow-north', width - 1.7, 2.6, 0.12, cx, 1.55, N + 3.62, warmGlow);
+    box('interior-glow-south', width - 1.7, 2.6, 0.12, cx, 1.55, S - 1.36, warmGlow);
     for (const [px, pz] of [[W + 0.18, N + 0.18], [E - 0.18, N + 0.18], [W + 0.18, S - 0.18], [E - 0.18, S - 0.18]] as const) {
       box('corner-pier', 0.36, H, 0.36, px, H / 2, pz, frame);
     }
@@ -256,14 +257,14 @@ export class NypdSubstation extends SceneComponent {
     box('door-recess', doorW + 0.5, 2.95, 0.14, cx, 1.65, N + 0.3, palePanel);
     for (const sideSign of [-1, 1]) {
       box('door', doorW / 2 - 0.04, 2.3, 0.09, cx + sideSign * doorW / 4, 1.33, N + 0.18, std(0xaeb8bf, 0.45, 0.55));
-      plane('door-glass', 0.62, 1.25, cx + sideSign * doorW / 4, 1.72, N + 0.12, glass, Math.PI);
+      plane('door-glass', 0.62, 1.25, cx + sideSign * doorW / 4, 1.72, N + 0.09, glass, Math.PI);
       box('door-handle', 0.05, 0.62, 0.06, cx + sideSign * 0.13, 1.25, N + 0.1, darkFrame);
     }
     const shieldMat = new THREE.MeshStandardMaterial({
       map: shieldTex, transparent: true, roughness: 0.4,
       emissive: 0xffffff, emissiveMap: shieldTex, emissiveIntensity: 0.18,
     });
-    plane('shield', 0.72, 0.9, cx, 2.68, N + 0.14, shieldMat, Math.PI);
+    plane('shield', 0.88, 1.1, cx, 2.62, N + 0.10, shieldMat, Math.PI);
     // flag inside west window
     box('flag-pole', 0.045, 2.5, 0.045, W + 1.15, 1.45, N + 0.22, darkFrame);
     plane('flag', 1.15, 0.72, W + 1.75, 2.28, N + 0.22, texMat(flagTex, 0xb22234), Math.PI);
@@ -278,12 +279,12 @@ export class NypdSubstation extends SceneComponent {
       const mosaicZ = S - mosaicLen / 2;
       const welcomeZ = N + 0.18 + welcomeLen / 2;
       box(`${side}-mosaic-back`, 0.14, H - 0.3, mosaicLen, x - out * 0.02, (H - 0.3) / 2 + 0.15, mosaicZ, stone);
-      plane(`${side}-mosaic`, mosaicLen - 0.15, H - 0.45, x + out * 0.06, (H - 0.45) / 2 + 0.18, mosaicZ, mosaicMat, ry);
+      plane(`${side}-mosaic`, mosaicLen - 0.15, H - 0.45, x + out * 0.09, (H - 0.45) / 2 + 0.18, mosaicZ, mosaicMat, ry);
       box(`${side}-welcome-back`, 0.14, 1.78, welcomeLen, x - out * 0.02, 1.07, welcomeZ, palePanel);
-      plane(`${side}-welcome`, welcomeLen - 0.1, 1.72, x + out * 0.06, 1.07, welcomeZ, welcomeMat, ry);
-      plane(`${side}-police-windows`, welcomeLen - 0.1, 1.05, x + out * 0.04, 2.62, welcomeZ, policeWinMat, ry);
+      plane(`${side}-welcome`, welcomeLen - 0.1, 1.72, x + out * 0.09, 1.07, welcomeZ, welcomeMat, ry);
+      plane(`${side}-police-windows`, welcomeLen - 0.1, 1.05, x + out * 0.06, 2.62, welcomeZ, policeWinMat, ry);
       for (let i = 0; i <= 4; i++) {
-        box(`${side}-window-mullion`, 0.1, 1.12, 0.1, x + out * 0.05, 2.62,
+        box(`${side}-window-mullion`, 0.1, 1.12, 0.1, x + out * 0.09, 2.62,
           N + 0.18 + (welcomeLen * i) / 4, darkFrame);
       }
       box(`${side}-band-rail`, 0.12, 0.1, welcomeLen, x + out * 0.04, 2.02, welcomeZ, frame);
@@ -291,13 +292,17 @@ export class NypdSubstation extends SceneComponent {
 
     /* ---------- south end glazing ---------- */
     box('south-header', width, 0.34, 0.16, cx, H - 0.17, S - 0.08, frame);
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 3; i++) {
       const gx = W + (width * (i + 0.5)) / 4;
       plane('south-glass', width / 4 - 0.24, 2.55, gx, 1.68, S + 0.02, glass, 0);
+    }
+    for (let i = 0; i <= 4; i++) {
       box('south-mullion', 0.1, 2.75, 0.12, W + (width * i) / 4, 1.68, S - 0.02, darkFrame);
     }
-    plane('south-police', 3.4, 0.85, cx, 2.62, S + 0.05, policeWinMat, 0);
-    box('south-service-door', 0.95, 2.15, 0.09, E - 1.0, 1.25, S - 0.04, frame);
+    plane('south-police', 3.4, 0.85, cx - 1.1, 2.62, S + 0.07, policeWinMat, 0);
+    box('south-service-door', 1.05, 2.2, 0.1, W + (width * 3.5) / 4, 1.28, S + 0.01, frame);
+    plane('south-door-glass', 0.6, 0.9, W + (width * 3.5) / 4, 1.75, S + 0.09, glass, 0);
+    box('south-door-handle', 0.05, 0.5, 0.06, W + (width * 3.5) / 4 - 0.38, 1.2, S + 0.09, darkFrame);
 
     /* ---------- canopy, fascia, soffit ---------- */
     const canopyY = H + 0.14;
@@ -315,12 +320,12 @@ export class NypdSubstation extends SceneComponent {
       for (const lz of [N - 0.5, S + 0.5]) {
         const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.06, 12), lampMat);
         lamp.name = `${ID}-downlight`;
-        lamp.position.set(lx, canopyY - 0.22, lz);
+        lamp.position.set(lx, canopyY - 0.24, lz);
         this.group.add(lamp);
       }
     }
     for (const [px, pz] of [[W - 0.55, N - 0.55], [E + 0.55, N - 0.55], [W - 0.55, S + 0.55], [E + 0.55, S + 0.55]] as const) {
-      box('camera-mount', 0.09, 0.22, 0.09, px, canopyY - 0.3, pz, darkFrame);
+      box('camera-mount', 0.09, 0.22, 0.09, px, canopyY - 0.28, pz, darkFrame);
       const dome = new THREE.Mesh(
         new THREE.SphereGeometry(0.13, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2),
         std(0x22282e, 0.25, 0.4),
@@ -332,7 +337,7 @@ export class NypdSubstation extends SceneComponent {
     }
 
     /* ---------- roof ---------- */
-    box('roof', width - 0.3, 0.12, depth - 0.3, cx, canopyY + 0.21, cz, roofMat);
+    box('roof', width - 0.3, 0.12, depth - 0.3, cx, canopyY + 0.19, cz, roofMat);
     box('hvac-1', 2.2, 0.75, 1.5, cx - 1.8, canopyY + 0.64, cz + 2.6, palePanel);
     box('hvac-2', 1.6, 0.6, 1.2, cx + 2.0, canopyY + 0.56, cz - 3.4, palePanel);
     const vent = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.7, 12), frame);
@@ -342,40 +347,40 @@ export class NypdSubstation extends SceneComponent {
     box('antenna-mast', 0.06, 1.7, 0.06, W + 1.0, canopyY + 1.05, S - 1.0, darkFrame);
     // roof seams + parapet cap + skylight
     for (let i = 1; i < 5; i++) {
-      box('roof-seam', width - 0.4, 0.03, 0.07, cx, canopyY + 0.29, N + (depth * i) / 5, darkFrame);
+      box('roof-seam', width - 0.4, 0.03, 0.07, cx, canopyY + 0.26, N + (depth * i) / 5, darkFrame);
     }
-    box('skylight', 2.4, 0.22, 1.6, cx + 0.6, canopyY + 0.38, cz + 0.4, glass);
-    box('skylight-frame', 2.55, 0.1, 1.75, cx + 0.6, canopyY + 0.3, cz + 0.4, frame);
+    box('skylight', 2.4, 0.22, 1.6, cx + 0.6, canopyY + 0.36, cz + 0.4, glass);
+    box('skylight-frame', 2.55, 0.1, 1.75, cx + 0.6, canopyY + 0.27, cz + 0.4, frame);
 
     /* ---------- channel-letter signs (north + east) ---------- */
     const signH = 1.12, signY = canopyY + 0.15 + signH / 2;
-    box('sign-back-north', width + 1.5, signH, 0.16, cx, signY, N - 0.78, palePanel);
-    plane('sign-north', width + 1.44, signH - 0.06, cx, signY, N - 0.88, signMat, Math.PI);
-    box('sign-back-east', 0.16, signH, depth - 1.2, E + 0.78, signY, cz - 0.4, palePanel);
-    plane('sign-east', depth - 1.3, signH - 0.06, E + 0.88, signY, cz - 0.4, signMat, Math.PI / 2);
+    box('sign-back-north', width + 0.5, signH, 0.16, cx, signY, N - 0.78, palePanel);
+    plane('sign-north', width + 0.44, signH - 0.06, cx, signY, N - 0.90, signMat, Math.PI);
+    box('sign-back-east', 0.16, signH, depth - 2.4, E + 0.78, signY, cz + 0.3, palePanel);
+    plane('sign-east', depth - 2.5, signH - 0.06, E + 0.90, signY, cz + 0.3, signMat, Math.PI / 2);
     for (let i = 0; i < 6; i++) {
-      box('sign-back-seam-east', 0.04, signH - 0.1, 0.06, E + 0.68, signY, N + 1.6 + i * 2.2, frame);
-      box('sign-back-seam-north', 0.06, signH - 0.1, 0.04, W + 1.2 + i * 1.6, signY, N - 0.68, frame);
+      box('sign-back-seam-east', 0.04, signH - 0.1, 0.06, E + 0.69, signY, N + 2.4 + i * 2.0, frame);
+      box('sign-back-seam-north', 0.06, signH - 0.1, 0.04, W + 1.2 + i * 1.4, signY, N - 0.69, frame);
     }
     for (let i = 0; i < 4; i++) {
-      box('sign-strut-north', 0.08, 0.5, 0.08, W + 1 + i * 2.4, canopyY + 0.32, N - 0.62, darkFrame);
-      box('sign-strut-east', 0.08, 0.5, 0.08, E + 0.62, canopyY + 0.32, N + 2 + i * 3.2, darkFrame);
+      box('sign-strut-north', 0.08, 0.5, 0.08, W + 1 + i * 2.4, canopyY + 0.32, N - 0.68, darkFrame);
+      box('sign-strut-east', 0.08, 0.5, 0.08, E + 0.68, canopyY + 0.32, N + 2.6 + i * 3.0, darkFrame);
     }
 
     /* ---------- NYPD blade signs at NE / NW corners ---------- */
     for (const side of ['east', 'west'] as const) {
       const bx = side === 'east' ? E + 0.55 : W - 0.55;
       box(`blade-${side}`, 0.16, 2.25, 1.0, bx, canopyY + 1.18, N - 0.55, blueFascia);
-      plane(`blade-${side}-face-a`, 0.92, 2.0, bx + 0.09, canopyY + 1.3, N - 0.55, bladeMat, Math.PI / 2);
-      plane(`blade-${side}-face-b`, 0.92, 2.0, bx - 0.09, canopyY + 1.3, N - 0.55, bladeMat, -Math.PI / 2);
-      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.62, 4), blueFascia);
+      plane(`blade-${side}-face-a`, 0.92, 2.0, bx + 0.12, canopyY + 1.3, N - 0.55, bladeMat, Math.PI / 2);
+      plane(`blade-${side}-face-b`, 0.92, 2.0, bx - 0.12, canopyY + 1.3, N - 0.55, bladeMat, -Math.PI / 2);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.5, 4), blueFascia);
       tip.name = `${ID}-blade-${side}-tip`;
       tip.rotation.x = Math.PI;
       tip.rotation.y = Math.PI / 4;
       tip.scale.set(0.36, 1, 1);
-      tip.position.set(bx, canopyY - 0.2, N - 0.55);
+      tip.position.set(bx, canopyY - 0.46, N - 0.55);
       this.group.add(tip);
-      box(`blade-${side}-arm`, 0.09, 0.09, 0.7, bx, canopyY + 2.2, N - 0.25, darkFrame);
+      box(`blade-${side}-arm`, 0.09, 0.09, 0.55, bx, canopyY + 2.2, N - 0.32, darkFrame);
     }
   }
 }
