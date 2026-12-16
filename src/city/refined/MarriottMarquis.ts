@@ -25,7 +25,9 @@ import type { BuildingRecord } from '../../buildings/types.ts';
  *   (floor-band round 2026-12-16: narrow strip/tall spandrel,
  *   atrium balcony stacks, inset View band, sail fins)
  * - atrium stack setbacks estimated from section/TurboSquid
- *   (lower 3 m, upper 11 m, top 21 m from end-wall plane)
+ *   (lower 3 m, upper 11 m, top 21 m from end-wall plane);
+ *   stacks span full 22.5 m wing-to-wing width (23.5 m with
+ *   embed, 2026-12-16; curve elliptically widened, front fixed)
  * - atrium interior/elevator cabs suggested, not modelled inside;
  *   section view (?section=1, 2026-12-16) shows south wing as
  *   solid background where reference section has atrium void +
@@ -739,14 +741,20 @@ export class MarriottMarquis extends SceneComponent {
     // end-wall plane (x=-37), per cross-section + TurboSquid
     // east views: lower nearly flush, upper recessed ~8 m more,
     // top recessed ~15 m more again (deep in the notch).
+    // Width: each volume spans the FULL width between the wing
+    // inner faces (south z=-272, north z=-294.5; 22.5 m gap,
+    // centre z=-283.25) per TurboSquid front/east views, with
+    // 0.5 m embed into each wing so no slot shows at the sides.
+    const STACK_W = 23.5;
+    const STACK_Z = -283.25;
     const stack = (tag: string, y0: number, y1: number, setback: number): void => {
       const dx = -(setback - 1.5); // shift west from old uniform front
-      box(`${id}-atrium-stack-${tag}`, 14, y1 - y0, 19,
-        -51 + dx, (y0 + y1) / 2, -283.5, bandMat);
+      box(`${id}-atrium-stack-${tag}`, 14, y1 - y0, STACK_W,
+        -51 + dx, (y0 + y1) / 2, STACK_Z, bandMat);
       const stackMat = (bandMat as THREE.MeshStandardMaterial).clone();
       if (stackMat.map) {
         stackMat.map = stackMat.map.clone();
-        stackMat.map.repeat.set(1.2, Math.max(4, (y1 - y0) / 3.1));
+        stackMat.map.repeat.set(1.2 * STACK_W / 19, Math.max(4, (y1 - y0) / 3.1));
         stackMat.map.needsUpdate = true;
       }
       const curve = new THREE.Mesh(
@@ -754,8 +762,12 @@ export class MarriottMarquis extends SceneComponent {
         stackMat,
       );
       curve.name = `${id}-atrium-stack-${tag}-curve`;
-      curve.position.set(-48 + dx, (y0 + y1) / 2, -283.5);
+      curve.position.set(-48 + dx, (y0 + y1) / 2, STACK_Z);
       curve.rotation.y = Math.PI / 2;
+      // Elliptical widen: local x maps to world z, so scaling it
+      // stretches the curve wing-to-wing without moving its
+      // east front (setback) or deepening the bulge.
+      curve.scale.x = STACK_W / 19;
       current.add(curve);
       for (let y = y0 + 3.1; y < y1; y += 3.1) {
         const ring = new THREE.Mesh(
@@ -763,28 +775,29 @@ export class MarriottMarquis extends SceneComponent {
           concreteMat,
         );
         ring.name = `${id}-atrium-stack-${tag}-ring-${Math.round(y)}`;
-        ring.position.set(-48 + dx, y, -283.5);
+        ring.position.set(-48 + dx, y, STACK_Z);
         ring.rotation.y = Math.PI / 2;
+        ring.scale.x = (STACK_W + 0.24) / (2 * 9.62);
         current.add(ring);
       }
       for (let y = y0 + 9; y < y1; y += 9.3) {
-        box(`${id}-atrium-stack-${tag}-slab-${Math.round(y)}`, 15.5, 0.7, 20,
-          -50.5 + dx, y, -283.5, concreteMat);
+        box(`${id}-atrium-stack-${tag}-slab-${Math.round(y)}`, 15.5, 0.7, STACK_W + 0.5,
+          -50.5 + dx, y, STACK_Z, concreteMat);
       }
       // Barrel-glass top: semicircle profile in the east-west
       // section (reference section), axis north-south, embedded
       // so only the upper half shows above the stack cap line.
       const vault = new THREE.Mesh(
         // Upper half only (theta pi/2..3pi/2 before rotation).
-        new THREE.CylinderGeometry(5.5, 5.5, 18, 20, 1, false, Math.PI / 2, Math.PI),
+        new THREE.CylinderGeometry(5.5, 5.5, STACK_W, 20, 1, false, Math.PI / 2, Math.PI),
         coolGlass,
       );
       vault.name = `${id}-atrium-stack-${tag}-vault`;
-      vault.position.set(-50 + dx, y1 - 1.5, -283.5);
+      vault.position.set(-50 + dx, y1 - 1.5, STACK_Z);
       vault.rotation.x = Math.PI / 2;
       current.add(vault);
-      box(`${id}-atrium-stack-${tag}-cap`, 15.5, 0.9, 20,
-        -50.5 + dx, y1 + 0.45, -283.5, concreteMat);
+      box(`${id}-atrium-stack-${tag}-cap`, 15.5, 0.9, STACK_W + 0.5,
+        -50.5 + dx, y1 + 0.45, STACK_Z, concreteMat);
     };
     for (const [i, cy] of [48, 82, 116, 142].entries()) {
       const cab = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 3.6, 14), podiumGlass);
