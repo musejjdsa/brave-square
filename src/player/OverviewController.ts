@@ -72,7 +72,7 @@ export class OverviewController {
     }
   }
 
-  applyToCamera(camera: THREE.PerspectiveCamera): void {
+  applyToCamera(camera: THREE.Camera): void {
     const horizontal = Math.cos(this.elevation) * this.distance;
     camera.position.set(
       this.target.x + Math.sin(this.azimuth) * horizontal,
