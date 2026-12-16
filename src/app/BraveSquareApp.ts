@@ -250,7 +250,11 @@ export class BraveSquareApp {
         Math.max(...pts.map((q) => q[0])) - Math.min(...pts.map((q) => q[0])),
         Math.max(...pts.map((q) => q[1])) - Math.min(...pts.map((q) => q[1])),
       );
-      const half = Math.max(building.record.heightM * 0.58, diag * 0.62);
+      const bbox = new THREE.Box3().setFromObject(building.group);
+      const half = Math.max(
+        building.record.heightM * 0.58, diag * 0.62,
+        (bbox.max.y - bbox.min.y) * 0.54,
+      );
       const aspect = window.innerWidth / window.innerHeight;
       this.#camera = new THREE.OrthographicCamera(
         -half * aspect, half * aspect, half, -half, 1, 2000,
@@ -273,7 +277,7 @@ export class BraveSquareApp {
         const theta = (Number(view) * Math.PI) / 180;
         this.#player.x = centroid.x + dist * Math.sin(theta);
         this.#player.z = centroid.z + dist * Math.cos(theta);
-        this.#player.y = building.record.heightM / 2 - this.#player.eyeHeight;
+        this.#player.y = (bbox.min.y + bbox.max.y) / 2 - this.#player.eyeHeight;
         this.#player.heading = -theta;
         this.#player.pitch = 0;
       }
