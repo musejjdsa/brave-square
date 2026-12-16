@@ -214,3 +214,11 @@ named, labels concise, auto-push when done.
   from different directions and angles, key item centre-frame
   (e.g. One Times Square's New Year's Eve ball), and integrate
   them into designing, modeling, and refining.
+- Distinct pieces as groups/objects: create distinct pieces of a
+  building as their own objects/groups (e.g. an observation tower
+  on One Times Square as its own group of objects/polygons/meshes).
+  This enables fine-tuning that piece's positioning and rendering
+  it alone for orthographic designing/modeling/refining. Any
+  distinct part that benefits from being an isolated region/chunk
+  can and probably should be set up this way, handled and refined
+  individually.
