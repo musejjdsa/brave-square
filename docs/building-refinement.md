@@ -229,3 +229,5 @@ named, labels concise, auto-push when done.
 - Refine named groups while occasionally viewing them in
   isolation, tightly framed; make sure everything is aligned
   with the building itself properly.
+- Record remaining gaps in the building file as a grep-able
+  comment (REFINEMENT-GAPS) so later refinements are easy to find.
