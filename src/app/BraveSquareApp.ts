@@ -27,7 +27,7 @@ import { MinimapElement } from '../ui/MinimapElement.ts';
 export class BraveSquareApp {
   #renderer: THREE.WebGLRenderer;
   #scene = new THREE.Scene();
-  #camera: THREE.PerspectiveCamera;
+  #camera: THREE.PerspectiveCamera | THREE.OrthographicCamera;
   #clock = new THREE.Clock();
   #player: FirstPersonController;
   #overview: OverviewController;
@@ -155,7 +155,9 @@ export class BraveSquareApp {
       }
     });
     window.addEventListener('resize', () => {
-      this.#camera.aspect = window.innerWidth / window.innerHeight;
+      if (this.#camera instanceof THREE.PerspectiveCamera) {
+        this.#camera.aspect = window.innerWidth / window.innerHeight;
+      }
       this.#camera.updateProjectionMatrix();
       this.#renderer.setSize(window.innerWidth, window.innerHeight);
     });
@@ -239,6 +241,43 @@ export class BraveSquareApp {
     this.#started = true;
     this.#hud.showOverlay(false);
     document.title = `${building.record.name ?? id} — Brave Square`;
+    // Orthographic review: ?building=<id>&ortho=1&view=<0|45|...|315|top>
+    // view 0 = south elevation, increasing clockwise (45 SE, 90 E...).
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('ortho') === '1') {
+      const pts = building.record.footprint.flatMap((poly) => poly.outer);
+      const diag = Math.hypot(
+        Math.max(...pts.map((q) => q[0])) - Math.min(...pts.map((q) => q[0])),
+        Math.max(...pts.map((q) => q[1])) - Math.min(...pts.map((q) => q[1])),
+      );
+      const half = Math.max(building.record.heightM * 0.58, diag * 0.62);
+      const aspect = window.innerWidth / window.innerHeight;
+      this.#camera = new THREE.OrthographicCamera(
+        -half * aspect, half * aspect, half, -half, 1, 2000,
+      );
+      this.#scene.background = new THREE.Color(0xffffff);
+      this.#scene.fog = null;
+      disc.visible = false;
+      this.#hud.style.display = 'none';
+      this.#minimap.style.display = 'none';
+      this.#touch.element.style.display = 'none';
+      const view = params.get('view') ?? '0';
+      const dist = 600;
+      if (view === 'top') {
+        this.#player.x = centroid.x;
+        this.#player.z = centroid.z;
+        this.#player.y = dist;
+        this.#player.heading = 0;
+        this.#player.pitch = -Math.PI / 2;
+      } else {
+        const theta = (Number(view) * Math.PI) / 180;
+        this.#player.x = centroid.x + dist * Math.sin(theta);
+        this.#player.z = centroid.z + dist * Math.cos(theta);
+        this.#player.y = building.record.heightM / 2 - this.#player.eyeHeight;
+        this.#player.heading = -theta;
+        this.#player.pitch = 0;
+      }
+    }
   }
 
   /** Keys 1-4: show/hide a building-type layer (visual only). */
