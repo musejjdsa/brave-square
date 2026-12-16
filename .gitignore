@@ -6,3 +6,7 @@ preview/
 public/brave-square-scene.json
 public/buildings/
 public/brave-square-scene.glb
+# Reference imagery is local-only, never committed
+docs/reference/**/ref-*.jpg
+docs/reference/**/ref-*.png
+docs/reference/**/turbosquid/
