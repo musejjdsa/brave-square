@@ -210,7 +210,7 @@ export class FirstPersonController {
     }
   }
 
-  applyToCamera(camera: THREE.PerspectiveCamera): void {
+  applyToCamera(camera: THREE.Camera): void {
     camera.position.set(this.x, this.y + this.eyeHeight, this.z);
     const direction = new THREE.Vector3(
       Math.sin(this.heading) * Math.cos(this.pitch),
