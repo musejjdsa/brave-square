@@ -202,32 +202,35 @@ export class OneTimesSquare extends SceneComponent {
     ribbon.position.set(13.9, (H - 8) / 2 + 4, -15);
     this.group.add(ribbon);
 
-    // Ball mast + 12 ft ball.
+    // Ball on a tall spire at the roof centre/apex: spire height,
+    // not a shifted base, makes it visible from 7th Ave ground.
+    // Real ball 12 ft dia; modelled r3.3 m (demo exaggeration) + warm
+    // lit-crystal glow so it reads easily at street distance.
     const mast = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.34, 0.42, 19, 12), darkMetal,
+      new THREE.CylinderGeometry(0.26, 0.5, 30, 12), darkMetal,
     );
     mast.name = 'bin-1022581-mast';
-    mast.position.set(cx, H + 9.5, cz + 10);
+    mast.position.set(cx, H + 23, cz);
     this.group.add(mast);
     const ball = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(1.83, 2),
+      new THREE.IcosahedronGeometry(3.3, 2),
       new THREE.MeshStandardMaterial({
         // Waterford crystal: pale/clear triangular panels, subtle
         // internal colour, dark geodesic frame over (ball-core).
-        color: 0xeaf6fb, emissive: 0x8fb8cc, emissiveIntensity: 0.95,
+        color: 0xfff3d6, emissive: 0xff9a3c, emissiveIntensity: 1.9,
         roughness: 0.12, metalness: 0.05, flatShading: true,
         transparent: true, opacity: 0.98,
       }),
     );
     const ballCore = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(1.5, 1),
-      new THREE.MeshBasicMaterial({ color: 0xbfe3f2 }),
+      new THREE.IcosahedronGeometry(2.7, 1),
+      new THREE.MeshBasicMaterial({ color: 0xffca7a }),
     );
     ballCore.name = 'bin-1022581-ball-inner-core';
-    ballCore.position.set(cx, H + 18.5, cz + 10);
+    ballCore.position.set(cx, H + 38, cz);
     this.group.add(ballCore);
     ball.name = 'bin-1022581-ball';
-    ball.position.set(cx, H + 18.5, cz + 10);
+    ball.position.set(cx, H + 38, cz);
     this.group.add(ball);
 
     // ---- 20x detail pass: real geometry, instanced where repeated ----
@@ -382,9 +385,9 @@ export class OneTimesSquare extends SceneComponent {
       const phi = Math.acos(1 - 2 * (i + 0.5) / 240);
       const theta = Math.PI * (1 + Math.sqrt(5)) * i;
       facetMats.push(m4(
-        cx + 1.84 * Math.sin(phi) * Math.cos(theta),
-        H + 18.5 + 1.84 * Math.cos(phi),
-        cz + 10 + 1.84 * Math.sin(phi) * Math.sin(theta),
+        cx + 3.32 * Math.sin(phi) * Math.cos(theta),
+        H + 38 + 3.32 * Math.cos(phi),
+        cz + 3.32 * Math.sin(phi) * Math.sin(theta),
       ));
     }
     instanced('bin-1022581-ball-facets', new THREE.OctahedronGeometry(0.09),
@@ -561,7 +564,7 @@ export class OneTimesSquare extends SceneComponent {
     tier('bin-1022581-crown-step-3', 0.38, H + 7.5, H + 10.5, darkGlass);
     const finial = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.14, 3.4, 8), darkMetal);
     finial.name = 'bin-1022581-finial';
-    finial.position.set(cx, H + 21.8, cz + 10);
+    finial.position.set(cx, H + 42.4, cz);
     this.group.add(finial);
     // Overhanging terrace ring below crown.
     tier('bin-1022581-terrace-ring', 1.03, H - 7.2, H - 5.9, darkMetal);
@@ -589,15 +592,21 @@ export class OneTimesSquare extends SceneComponent {
     const platform = new THREE.Mesh(new THREE.BoxGeometry(7.5, 0.28, 9.5),
       new THREE.MeshLambertMaterial({ color: 0x565d63 }));
     platform.name = 'bin-1022581-roof-platform';
-    platform.position.set(cx, H + 10.65, cz + 10);
+    platform.position.set(cx, H + 10.65, cz);
     this.group.add(platform);
     const grateMats: THREE.Matrix4[] = [];
-    for (let i = 0; i < 14; i++) grateMats.push(m4(cx - 3.25 + i * 0.5, H + 10.82, cz + 10));
+    for (let i = 0; i < 14; i++) grateMats.push(m4(cx - 3.25 + i * 0.5, H + 10.82, cz));
+    for (const [dx, dz] of [[-3.2, -4.2], [3.2, -4.2], [-3.2, 4.2], [3.2, 4.2]] as const) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.4, 0.28), darkMetal);
+      leg.name = `bin-1022581-platform-leg-${dx}-${dz}`;
+      leg.position.set(cx + dx, H + 9, cz + dz);
+      this.group.add(leg);
+    }
     instanced('bin-1022581-platform-grate', new THREE.BoxGeometry(0.14, 0.06, 9.3),
       darkMetal, grateMats);
     for (const [dx, dz] of [[-3.4, -4.4], [3.4, -4.4], [-3.4, 4.4], [3.4, 4.4]] as const) {
-      const from = new THREE.Vector3(cx + dx, H + 10.8, cz + 10 + dz);
-      const to = new THREE.Vector3(cx, H + 14.2, cz + 10);
+      const from = new THREE.Vector3(cx + dx, H + 10.8, cz + dz);
+      const to = new THREE.Vector3(cx, H + 21, cz);
       const len = from.distanceTo(to);
       const brace = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, len, 8), darkMetal);
       brace.name = `bin-1022581-mast-brace-${dx}-${dz}`;
@@ -608,25 +617,30 @@ export class OneTimesSquare extends SceneComponent {
     }
     const collar = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.08, 8, 24), darkMetal);
     collar.name = 'bin-1022581-mast-collar';
-    collar.position.set(cx, H + 14.2, cz + 10);
+    collar.position.set(cx, H + 21, cz);
     collar.rotation.x = Math.PI / 2;
     this.group.add(collar);
+    const collar2 = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.07, 8, 24), darkMetal);
+    collar2.name = 'bin-1022581-mast-collar-upper';
+    collar2.position.set(cx, H + 30, cz);
+    collar2.rotation.x = Math.PI / 2;
+    this.group.add(collar2);
     const railPostMats: THREE.Matrix4[] = [];
     for (let i = 0; i <= 6; i++) {
-      railPostMats.push(m4(cx - 3.6 + i * 1.2, H + 11.35, cz + 5.4));
-      railPostMats.push(m4(cx - 3.6 + i * 1.2, H + 11.35, cz + 14.6));
+      railPostMats.push(m4(cx - 3.6 + i * 1.2, H + 11.35, cz - 4.6));
+      railPostMats.push(m4(cx - 3.6 + i * 1.2, H + 11.35, cz + 4.6));
     }
     for (let i = 1; i < 8; i++) {
-      railPostMats.push(m4(cx - 3.6, H + 11.35, cz + 5.4 + i * 1.15));
-      railPostMats.push(m4(cx + 3.6, H + 11.35, cz + 5.4 + i * 1.15));
+      railPostMats.push(m4(cx - 3.6, H + 11.35, cz - 4.6 + i * 1.15));
+      railPostMats.push(m4(cx + 3.6, H + 11.35, cz - 4.6 + i * 1.15));
     }
     instanced('bin-1022581-catwalk-posts', new THREE.CylinderGeometry(0.04, 0.04, 1.15, 6),
       darkMetal, railPostMats);
     for (const [name, w, d, x, z, y] of [
-      ['north', 7.3, 0.07, cx, cz + 5.4, H + 11.95], ['south', 7.3, 0.07, cx, cz + 14.6, H + 11.95],
-      ['west', 0.07, 9.3, cx - 3.6, cz + 10, H + 11.95], ['east', 0.07, 9.3, cx + 3.6, cz + 10, H + 11.95],
-      ['north-mid', 7.3, 0.05, cx, cz + 5.4, H + 11.4], ['south-mid', 7.3, 0.05, cx, cz + 14.6, H + 11.4],
-      ['west-mid', 0.05, 9.3, cx - 3.6, cz + 10, H + 11.4], ['east-mid', 0.05, 9.3, cx + 3.6, cz + 10, H + 11.4],
+      ['north', 7.3, 0.07, cx, cz - 4.6, H + 11.95], ['south', 7.3, 0.07, cx, cz + 4.6, H + 11.95],
+      ['west', 0.07, 9.3, cx - 3.6, cz, H + 11.95], ['east', 0.07, 9.3, cx + 3.6, cz, H + 11.95],
+      ['north-mid', 7.3, 0.05, cx, cz - 4.6, H + 11.4], ['south-mid', 7.3, 0.05, cx, cz + 4.6, H + 11.4],
+      ['west-mid', 0.05, 9.3, cx - 3.6, cz, H + 11.4], ['east-mid', 0.05, 9.3, cx + 3.6, cz, H + 11.4],
     ] as const) {
       const railBar = new THREE.Mesh(new THREE.BoxGeometry(w, 0.07, d), darkMetal);
       railBar.name = `bin-1022581-catwalk-rail-${name}`;
@@ -634,14 +648,14 @@ export class OneTimesSquare extends SceneComponent {
       this.group.add(railBar);
     }
     const rungMats: THREE.Matrix4[] = [];
-    for (let i = 0; i < 12; i++) rungMats.push(m4(cx + 0.5, H + 11 + i * 0.55, cz + 10));
+    for (let i = 0; i < 26; i++) rungMats.push(m4(cx + 0.5, H + 11 + i * 0.55, cz));
     instanced('bin-1022581-mast-ladder-rungs', new THREE.BoxGeometry(0.07, 0.07, 0.5),
       darkMetal, rungMats);
     // Darken ball facets toward crystal red/white geodesic read.
-    const ballGlow = new THREE.Mesh(new THREE.IcosahedronGeometry(1.86, 2),
+    const ballGlow = new THREE.Mesh(new THREE.IcosahedronGeometry(3.34, 2),
       new THREE.MeshBasicMaterial({ color: 0x2a2d30, wireframe: true }));
     ballGlow.name = 'bin-1022581-ball-core';
-    ballGlow.position.set(cx, H + 18.5, cz + 10);
+    ballGlow.position.set(cx, H + 38, cz);
     this.group.add(ballGlow);
 
     // ---- Guidance from Sampson's stylized example ----
