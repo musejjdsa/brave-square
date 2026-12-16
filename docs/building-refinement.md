@@ -222,3 +222,7 @@ named, labels concise, auto-push when done.
   distinct part that benefits from being an isolated region/chunk
   can and probably should be set up this way, handled and refined
   individually.
+- Distinct-group sheet: render each distinct named group/object
+  alone, at a 3/4 angle showing most of the object, framed as
+  close as possible (minimal wasted space), labeled, combined
+  into one final image showing all distinct objects.
