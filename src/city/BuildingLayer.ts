@@ -3,11 +3,13 @@ import { ExtrudedBuilding } from './ExtrudedBuilding.ts';
 import { GapFillerBuilding } from './GapFillerBuilding.ts';
 import { OneTimesSquare } from './refined/OneTimesSquare.ts';
 import { ParamountBuilding } from './refined/ParamountBuilding.ts';
+import { NypdSubstation } from './refined/NypdSubstation.ts';
 
 /** Refined buildings by record id (docs/building-refinement.md). */
 const REFINED: Record<string, typeof ExtrudedBuilding> = {
   'bin-1022581': OneTimesSquare,
   'bin-1024706': ParamountBuilding,
+  'bin-1088995': NypdSubstation,
 };
 
 export const createBuilding = (
