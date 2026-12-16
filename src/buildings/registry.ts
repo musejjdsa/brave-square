@@ -107,7 +107,7 @@ import { buildings as import97 } from './core/block-w47-48-8th-7thave.ts';
 import { buildings as import98 } from './core/block-w47-48-7th-6thave.ts';
 import { buildings as import99 } from './core/block-w41-42-7th-6thave.ts';
 import { buildings as import100 } from './core/block-w45-46-8th-7thave.ts';
-import { buildings as import101 } from './core/block-w42-43-7th-6thave.ts';
+import { building as import101 } from './core/nypd-times-square-substation-bin-1088995.ts';
 import { building as import102 } from './outside/1441-broadway-10-times-square-bin-1022569.ts';
 import { building as import103 } from './outside/port-authority-bus-terminal-bin-1083268.ts';
 import { building as import104 } from './outside/new-york-public-library-bin-1034194.ts';
@@ -303,7 +303,7 @@ export const CORE_BUILDINGS: readonly BuildingRecord[] = [
   ...import98,
   ...import99,
   ...import100,
-  ...import101,
+  import101,
 ];
 
 /** Accurate buildings in the one-block ring just outside the grid. */
