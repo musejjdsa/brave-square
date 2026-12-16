@@ -155,8 +155,13 @@ export class BraveSquareApp {
       }
     });
     window.addEventListener('resize', () => {
+      const aspect = window.innerWidth / window.innerHeight;
       if (this.#camera instanceof THREE.PerspectiveCamera) {
-        this.#camera.aspect = window.innerWidth / window.innerHeight;
+        this.#camera.aspect = aspect;
+      } else {
+        // Orthographic review/section: keep vertical extent, refit width.
+        this.#camera.left = -this.#camera.top * aspect;
+        this.#camera.right = this.#camera.top * aspect;
       }
       this.#camera.updateProjectionMatrix();
       this.#renderer.setSize(window.innerWidth, window.innerHeight);
@@ -338,6 +343,115 @@ export class BraveSquareApp {
         this.#player.heading = -theta;
         this.#player.pitch = 0;
       }
+    }
+    // Cross-section review: ?building=<id>&section=1
+    // Default section=1/ew cuts east-west through the building
+    // centre (plane z = centre, near/north half clipped away,
+    // orthographic camera north of the cut looking south, so
+    // grid-east is screen-left — matching published Marriott
+    // section drawings). section=ns cuts north-south through the
+    // centre (plane x = centre, west half clipped, camera west
+    // looking east, grid-north screen-left). &cut=<metres>
+    // offsets the cut plane from the centre (+z for ew, +x for
+    // ns). A named 10 m grid + cut outline are drawn in the cut
+    // plane. Materials are cloned DoubleSide with the clipping
+    // plane so hollow model interiors read as a section; this is
+    // review-only and does not affect the scene/exports.
+    const section = params.get('section');
+    if (section === '1' || section === 'ew' || section === 'ns') {
+      const ns = section === 'ns';
+      const bbox = new THREE.Box3().setFromObject(building.group);
+      const centre = bbox.getCenter(new THREE.Vector3());
+      const size = bbox.getSize(new THREE.Vector3());
+      const cutOffset = Number(params.get('cut') ?? 0) || 0;
+      const cut = (ns ? centre.x : centre.z) + cutOffset;
+      // Keep the far half: z >= cut (ew) or x >= cut (ns).
+      const plane = ns
+        ? new THREE.Plane(new THREE.Vector3(1, 0, 0), -cut)
+        : new THREE.Plane(new THREE.Vector3(0, 0, 1), -cut);
+      this.#renderer.localClippingEnabled = true;
+      building.group.traverse((obj) => {
+        if (!(obj instanceof THREE.Mesh)) return;
+        const clip = (mat: THREE.Material): THREE.Material => {
+          const clone = mat.clone();
+          clone.side = THREE.DoubleSide;
+          clone.clippingPlanes = [plane];
+          return clone;
+        };
+        obj.material = Array.isArray(obj.material)
+          ? obj.material.map(clip)
+          : clip(obj.material);
+      });
+      const horizontal = ns ? size.z : size.x;
+      const aspect = window.innerWidth / window.innerHeight;
+      const half = Math.max(size.y / 2, horizontal / (2 * aspect)) * 1.07;
+      this.#camera = new THREE.OrthographicCamera(
+        -half * aspect, half * aspect, half, -half, 1, 2000,
+      );
+      this.#scene.background = new THREE.Color(0xffffff);
+      this.#scene.fog = null;
+      disc.visible = false;
+      this.#hud.style.display = 'none';
+      this.#minimap.style.display = 'none';
+      this.#touch.element.style.display = 'none';
+      // 10 m grid + outline in the cut plane, nudged toward the
+      // camera so it sits over the clipped geometry.
+      const hMin = ns ? bbox.min.z : bbox.min.x;
+      const hMax = ns ? bbox.max.z : bbox.max.x;
+      const gridPts: number[] = [];
+      const at = (h: number, y: number): [number, number, number] =>
+        ns ? [cut - 0.08, y, h] : [h, y, cut - 0.08];
+      for (let h = Math.ceil(hMin / 10) * 10; h <= hMax; h += 10) {
+        gridPts.push(...at(h, bbox.min.y), ...at(h, bbox.max.y));
+      }
+      for (let y = Math.ceil(bbox.min.y / 10) * 10; y <= bbox.max.y; y += 10) {
+        gridPts.push(...at(hMin, y), ...at(hMax, y));
+      }
+      const gridGeo = new THREE.BufferGeometry();
+      gridGeo.setAttribute(
+        'position', new THREE.Float32BufferAttribute(gridPts, 3),
+      );
+      const grid = new THREE.LineSegments(
+        gridGeo,
+        new THREE.LineBasicMaterial({
+          color: 0x8fb0c9, transparent: true, opacity: 0.55,
+        }),
+      );
+      grid.name = `${id}-section-grid-10m`;
+      this.#scene.add(grid);
+      const outlinePts = [
+        at(hMin, bbox.min.y), at(hMax, bbox.min.y),
+        at(hMax, bbox.max.y), at(hMin, bbox.max.y),
+      ];
+      const outlineGeo = new THREE.BufferGeometry().setFromPoints(
+        outlinePts.map((p) => new THREE.Vector3(...p)),
+      );
+      const outline = new THREE.LineLoop(
+        outlineGeo, new THREE.LineBasicMaterial({ color: 0x33424f }),
+      );
+      outline.name = `${id}-section-cut-outline`;
+      this.#scene.add(outline);
+      const ground = new THREE.Mesh(
+        new THREE.BoxGeometry(ns ? 0.15 : horizontal, 0.18, ns ? horizontal : 0.15),
+        new THREE.MeshBasicMaterial({ color: 0x33424f }),
+      );
+      ground.name = `${id}-section-ground-line`;
+      ground.position.set(
+        ns ? cut - 0.08 : centre.x, 0, ns ? centre.z : cut - 0.08,
+      );
+      this.#scene.add(ground);
+      const dist = 600;
+      if (ns) {
+        this.#player.x = cut - dist;
+        this.#player.z = centre.z;
+        this.#player.heading = Math.PI / 2; // look grid-east
+      } else {
+        this.#player.x = centre.x;
+        this.#player.z = cut - dist;
+        this.#player.heading = Math.PI; // look grid-south, east left
+      }
+      this.#player.y = centre.y - this.#player.eyeHeight;
+      this.#player.pitch = 0;
     }
   }
 
