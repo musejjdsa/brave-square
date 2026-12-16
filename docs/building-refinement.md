@@ -209,3 +209,8 @@ named, labels concise, auto-push when done.
   competing for z-index rendering (flicker/z-fighting), objects
   extending undesirably through other objects, and occluded signs,
   letters, or other key elements.
+- Unique/complex portions: when a building has distinctly unique
+  or complex portions or pieces, take close-up images of those
+  from different directions and angles, key item centre-frame
+  (e.g. One Times Square's New Year's Eve ball), and integrate
+  them into designing, modeling, and refining.
