@@ -13,7 +13,7 @@ import type { BuildingRecord } from '../../buildings/types.ts';
  * Researched form (accessed 2026-12-16): two long slab wings
  * (45th/46th) around a central atrium over an 8-storey podium.
  * Near-blank beige concrete east end walls with vertical slit,
- * horizontal window bands on long faces, sail/fin crown blades,
+ * horizontal window bands on long faces, penthouse + circular View drum crown,
  * huge billboard wrap on Broadway/45th podium faces, round glass
  * drum restaurant on podium roof, Marquis Theatre marquee and
  * red Marriott blade sign at ground. Verified tenants: Marriott
@@ -25,9 +25,15 @@ import type { BuildingRecord } from '../../buildings/types.ts';
  *   (floor-band round 2026-12-16: narrow strip/tall spandrel,
  *   atrium balcony stacks, inset View band, sail fins)
  * - atrium interior/elevator cabs suggested, not modelled inside
- * - crown fin profile simplified vs real sail blades
- * - podium billboard is flat panels, real wrap curves at corner
+ * - crown: penthouse/View drum proportions from aerials, not surveyed
+ * - billboard wrap now segmented along footprint arc with
+ *   continuous canvas art; corner radius/seams approximated,
+ *   lower-screen division positions estimated from photos
  * - retail/poster-case tenants omitted (unverified currency)
+ * - ground round 2026-12-16: entrance sign box/soffit/columns/
+ *   bollards/revolving doors, theatre fascia/LED, blade redrawn;
+ *   remaining: lobby interior suggested, driveway/porte-cochere
+ *   surface not modelled, Starbucks/retail signs omitted
  * - generic screen art (accepted for now)
  */
 export class MarriottMarquis extends SceneComponent {
@@ -42,7 +48,7 @@ export class MarriottMarquis extends SceneComponent {
     const cz = -283;
     const id = record.id;
     const POD = 26; // podium roof
-    const WING_TOP = 156;
+    const WING_TOP = 164;
 
     /* ---------- canvas helpers (Node-guarded) ---------- */
     const canvasMat = (
@@ -56,6 +62,7 @@ export class MarriottMarquis extends SceneComponent {
       draw(c.getContext('2d')!, w, h);
       const tex = new THREE.CanvasTexture(c);
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = 4;
       return basic
         ? new THREE.MeshBasicMaterial({ map: tex })
@@ -117,9 +124,9 @@ export class MarriottMarquis extends SceneComponent {
     const podiumMat = new THREE.MeshStandardMaterial({ color: 0x67696c, roughness: 0.65, metalness: 0.15, emissive: 0x2a2724, emissiveIntensity: 0.8 });
     const darkMetal = new THREE.MeshStandardMaterial({ color: 0x2e3236, roughness: 0.5, metalness: 0.55, emissive: 0x14171a, emissiveIntensity: 0.7 });
     const roofMat = new THREE.MeshStandardMaterial({ color: 0x77716a, roughness: 0.9, emissive: 0x3d3934, emissiveIntensity: 0.8 });
-    const warmGlass = new THREE.MeshStandardMaterial({ color: 0x8a6a44, roughness: 0.2, metalness: 0.2, emissive: 0xffb36b, emissiveIntensity: 0.5, transparent: true, opacity: 0.94 });
+    const warmGlass = new THREE.MeshStandardMaterial({ color: 0x7a5c38, roughness: 0.2, metalness: 0.2, emissive: 0xe08a3e, emissiveIntensity: 0.42, transparent: true, opacity: 0.94 });
     const coolGlass = new THREE.MeshStandardMaterial({ color: 0x2c424e, roughness: 0.15, metalness: 0.4, emissive: 0x16262f, emissiveIntensity: 0.75 });
-    const podiumGlass = new THREE.MeshStandardMaterial({ color: 0x54656e, roughness: 0.25, metalness: 0.35, emissive: 0x2e3d45, emissiveIntensity: 0.65 });
+    const podiumGlass = new THREE.MeshStandardMaterial({ color: 0x6d828e, roughness: 0.25, metalness: 0.35, emissive: 0x3d505c, emissiveIntensity: 0.7 });
     const redMat = new THREE.MeshStandardMaterial({ color: 0xb01e28, roughness: 0.45, emissive: 0x5c0d13, emissiveIntensity: 0.75 });
 
     /* ---------- distinct part groups ---------- */
@@ -205,121 +212,500 @@ export class MarriottMarquis extends SceneComponent {
     prism(`${id}-podium-cornice`, outer.map(([x, z]) => [cx + (x - cx) * 1.008, cz + (z - cz) * 1.012] as [number, number]), POD, POD + 0.8, darkMetal);
     prism(`${id}-podium-roof`, outer.map(([x, z]) => [cx + (x - cx) * 0.995, cz + (z - cz) * 0.99] as [number, number]), POD + 0.8, POD + 1.15, roofMat);
     // Podium window bands south/north/west above ground floor.
-    panel(`${id}-podium-band-s`, [-140, -253.6], [-45, -253.7], 15, 24.5, podiumGlass, 0.35, 0.3);
-    panel(`${id}-podium-band-n`, [-140, -313.1], [-45, -313.1], 15, 24.5, podiumGlass, 0.35, 0.3);
-    panel(`${id}-podium-band-w`, [-152.6, -308], [-152.6, -262], 15, 24.5, coolGlass, 0.35, 0.3);
+    panel(`${id}-podium-band-s`, [-140, -253.6], [-45, -253.7], 11, 20, podiumGlass, 0.35, 0.3);
+    panel(`${id}-podium-band-n`, [-140, -313.1], [-45, -313.1], 11, 20, podiumGlass, 0.35, 0.3);
+    panel(`${id}-podium-band-w`, [-152.6, -308], [-152.6, -262], 11, 20, coolGlass, 0.35, 0.3);
     for (let i = 0; i < 26; i++) {
-      box(`${id}-podium-mull-s${i}`, 0.18, 9.5, 0.18, -140 + i * 3.8, 19.75, -252.9, darkMetal);
-      box(`${id}-podium-mull-n${i}`, 0.18, 9.5, 0.18, -140 + i * 3.8, 19.75, -313.8, darkMetal);
+      box(`${id}-podium-mull-s${i}`, 0.18, 9, 0.18, -140 + i * 3.8, 15.5, -252.9, darkMetal);
+      box(`${id}-podium-mull-n${i}`, 0.18, 9, 0.18, -140 + i * 3.8, 15.5, -313.8, darkMetal);
     }
     // Stone piers south/north.
     for (let i = 0; i < 18; i++) {
-      box(`${id}-podium-pier-s${i}`, 0.55, POD, 0.55, -142 + i * 5.6, POD / 2, -253.2, darkMetal);
-      box(`${id}-podium-pier-n${i}`, 0.55, POD, 0.55, -142 + i * 5.6, POD / 2, -313.5, darkMetal);
+      box(`${id}-podium-pier-s${i}`, 0.8, POD - 10, 0.7, -142 + i * 5.6, 10 + (POD - 10) / 2, -253.1, podiumMat);
+      box(`${id}-podium-pier-n${i}`, 0.8, POD - 10, 0.7, -142 + i * 5.6, 10 + (POD - 10) / 2, -313.6, podiumMat);
+    }
+    // Ground floor: dark reflective glass + stone plinth, south/north.
+    const groundGlass = new THREE.MeshStandardMaterial({ color: 0x1d2b33, roughness: 0.12, metalness: 0.5, emissive: 0x2a1f14, emissiveIntensity: 0.55 });
+    panel(`${id}-ground-glass-s`, [-148, -253.6], [-44, -253.7], 0.5, 10.8, groundGlass, 0.28, 0.25);
+    panel(`${id}-ground-glass-n`, [-148, -313.1], [-44, -313.1], 0.5, 10.8, groundGlass, 0.28, 0.25);
+    box(`${id}-plinth-s`, 108, 0.55, 0.7, -96, 0.28, -253.0, darkMetal);
+    box(`${id}-plinth-n`, 108, 0.55, 0.7, -96, 0.28, -313.7, darkMetal);
+    for (let i = 0; i < 30; i++) {
+      box(`${id}-ground-mull-s${i}`, 0.16, 10.3, 0.16, -146 + i * 3.55, 5.65, -253.05, darkMetal);
+      box(`${id}-ground-mull-n${i}`, 0.16, 10.3, 0.16, -146 + i * 3.55, 5.65, -313.65, darkMetal);
+    }
+    box(`${id}-ground-rail-s`, 106, 0.28, 0.3, -96, 10.9, -253.0, darkMetal);
+    for (let i = 0; i < 3; i++) {
+      box(`${id}-south-retail-${i}`, 3.4, 5.6, 0.3, -146 + i * 4.2, 3.1, -252.9, warmGlass);
+      box(`${id}-south-retail-sign-${i}`, 3.4, 0.8, 0.36, -146 + i * 4.2, 6.3, -252.9, screenMat('#10243e', '#7fb2d9'));
+    }
+    box(`${id}-ground-rail-n`, 106, 0.28, 0.3, -96, 10.9, -313.7, darkMetal);
+    for (const ry of [14, 17, 20.1]) {
+      box(`${id}-podium-rail-s${ry}`, 98, 0.22, 0.3, -92, ry, -252.95, darkMetal);
+      box(`${id}-podium-rail-n${ry}`, 98, 0.22, 0.3, -92, ry, -313.75, darkMetal);
     }
 
     /* ================= billboard wrap ================= */
     part('billboard-wrap');
-    const marriottSign = canvasMat(1536, 256, (g, w, h) => {
-      g.fillStyle = '#f2f0ec'; g.fillRect(0, 0, w, h);
-      g.strokeStyle = 'rgba(0,0,0,0.07)'; g.lineWidth = 26;
-      for (let x = -h; x < w; x += 150) { g.beginPath(); g.moveTo(x, h); g.lineTo(x + h, 0); g.stroke(); }
-      g.fillStyle = '#1c1c1e'; g.textBaseline = 'middle';
-      g.font = '300 76px Arial, sans-serif'; g.textAlign = 'right';
-      g.fillText('MARRIOTT', w * 0.40, h / 2);
-      g.strokeStyle = '#b01e28'; g.lineWidth = 5;
-      g.strokeRect(w * 0.425, h * 0.24, w * 0.20, h * 0.52);
-      g.textAlign = 'center'; g.font = '300 68px Arial, sans-serif';
-      g.fillText('MARQUIS', w * 0.525, h / 2 + 4);
-      g.textAlign = 'left'; g.font = '300 76px Arial, sans-serif';
-      g.fillText('NEW YORK', w * 0.65, h / 2);
-    }) ?? new THREE.MeshBasicMaterial({ color: 0xf2f0ec });
-    // East diagonal (Broadway) + south-east return, white band over
-    // generic screen, y 7..25.
-    panel(`${id}-billboard-east`, [-24.5, -256.5], [-30, -298], 15.5, 24.8, marriottSign, 0.65, 0.7);
-    panel(`${id}-billboard-east-screen`, [-24.5, -256.5], [-30, -298], 7, 15.2, screenMat('#123a6e', '#d81b60'), 0.65, 0.7);
-    panel(`${id}-billboard-south`, [-44, -253.6], [-24.5, -255.2], 15.5, 24.8, marriottSign, 0.65, 0.7);
-    panel(`${id}-billboard-south-screen`, [-44, -253.6], [-24.5, -255.2], 7, 15.2, screenMat('#d81b60', '#7b1fa2'), 0.65, 0.7);
-    panel(`${id}-billboard-frame-e`, [-24.5, -256.5], [-30, -298], 24.8, 25.4, darkMetal, 0.65, 0.9);
-    panel(`${id}-billboard-frame-s`, [-44, -253.6], [-24.5, -255.2], 24.8, 25.4, darkMetal, 0.65, 0.9);
+    // Reference (east/corner photos): one huge top LED screen over
+    // a row of smaller LED screens, black frame bands with repeated
+    // small red-M MARRIOTT MARQUIS logos, illuminated retail below.
+    // The east podium face is a curved arc (bulge x-26.5, z-284)
+    // between SE and NE diagonals, so the wrap is built as
+    // segments following the footprint polyline; each segment gets
+    // its slice of one continuous high-res canvas (UV offset), so
+    // art flows around the curve with no podium poke-through.
+    const ledTexture = (
+      w: number, h: number,
+      draw: (g: CanvasRenderingContext2D, w: number, h: number) => void,
+    ): THREE.Texture | null => {
+      if (typeof document === 'undefined') return null;
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      draw(c.getContext('2d')!, w, h);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      return tex;
+    };
+    const ledDots = (g: CanvasRenderingContext2D, w: number, h: number): void => {
+      g.fillStyle = 'rgba(0,0,0,0.16)';
+      for (let y = 3; y < h; y += 6) for (let x = 3; x < w; x += 6) g.fillRect(x, y, 2, 2);
+    };
+    const skyline = (
+      g: CanvasRenderingContext2D, w: number, h: number,
+      base: string, win: string, seed: number,
+    ): void => {
+      let x = -20;
+      for (let i = 0; x < w + 40; i++) {
+        const bw = 60 + ((i * 53 + seed) % 110);
+        const bh = h * (0.22 + ((i * 37 + seed) % 34) / 100);
+        g.fillStyle = base; g.fillRect(x, h - bh, bw, bh);
+        g.fillStyle = win;
+        for (let wy = h - bh + 14; wy < h - 16; wy += 30)
+          for (let wx = x + 9; wx < x + bw - 12; wx += 26)
+            if ((wx * 3 + wy + seed) % 3) g.fillRect(wx, wy, 7, 10);
+        x += bw + 8;
+      }
+    };
+    // Top screen art: dusk skyline panorama, composed headline.
+    const topArt = ledTexture(4096, 512, (g, w, h) => {
+      const grad = g.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#0b1e3f'); grad.addColorStop(0.55, '#274b8f');
+      grad.addColorStop(0.82, '#c94f7c'); grad.addColorStop(1, '#f2994a');
+      g.fillStyle = grad; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#ffe9b8';
+      for (let i = 0; i < 260; i++) g.fillRect((i * 97) % w, (i * 53) % (h * 0.5), 3, 3);
+      const sun = g.createRadialGradient(w * 0.78, h * 0.62, 10, w * 0.78, h * 0.62, 240);
+      sun.addColorStop(0, 'rgba(255,214,140,0.95)'); sun.addColorStop(1, 'rgba(255,160,90,0)');
+      g.fillStyle = sun; g.fillRect(0, 0, w, h);
+      skyline(g, w, h, '#12233f', '#ffd98a', 7);
+      skyline(g, w, h, '#081426', '#ffe9b8', 31);
+      g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillStyle = 'rgba(255,255,255,0.92)';
+      g.font = '300 64px Arial, sans-serif';
+      g.fillText('WELCOME TO', 1250, 108);
+      g.font = 'bold 150px Arial, sans-serif'; g.fillStyle = '#ffffff';
+      g.fillText('TIMES SQUARE', 1240, 238);
+      g.fillStyle = '#ffd166'; g.fillRect(1250, 338, 900, 10);
+      g.font = '300 56px Arial, sans-serif'; g.fillStyle = '#eaf2ff';
+      g.fillText('NEW YORK CITY', 1250, 402);
+      ledDots(g, w, h);
+    });
+    // Black logo frame band, repeated small Marriott Marquis marks.
+    const logoBand = ledTexture(1024, 96, (g, w, h) => {
+      g.fillStyle = '#060708'; g.fillRect(0, 0, w, h);
+      const x = 250;
+      g.strokeStyle = '#d21f2c'; g.lineWidth = 15; g.lineJoin = 'miter';
+      g.beginPath();
+      g.moveTo(x, 72); g.lineTo(x + 30, 22); g.lineTo(x + 56, 56);
+      g.lineTo(x + 82, 22); g.lineTo(x + 112, 72); g.stroke();
+      g.fillStyle = '#f4f6f2'; g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.font = 'bold 40px Arial, sans-serif';
+      g.fillText('MARRIOTT', x + 138, 35);
+      g.font = '300 36px Arial, sans-serif';
+      g.fillText('MARQUIS', x + 138, 73);
+    });
+    const retailArt = ledTexture(2048, 384, (g, w, h) => {
+      g.fillStyle = '#10181f'; g.fillRect(0, 0, w, h);
+      const cols = ['#e91e63', '#f5f5f5', '#ffb703', '#38bdf8', '#f5f5f5', '#00c2a8'];
+      for (let i = 0; i < 6; i++) {
+        const x = i * (w / 6);
+        const grad = g.createLinearGradient(x, 0, x, h);
+        grad.addColorStop(0, '#2b3a46'); grad.addColorStop(1, '#0d141b');
+        g.fillStyle = grad; g.fillRect(x + 8, 86, w / 6 - 16, h - 86);
+        g.fillStyle = 'rgba(255,205,130,0.55)';
+        g.fillRect(x + 26, 110, w / 6 - 52, 210);
+        g.fillStyle = 'rgba(20,26,34,0.75)';
+        for (let s = 0; s < 3; s++) g.fillRect(x + 40, 150 + s * 58, w / 6 - 80, 9);
+        for (let s = 0; s < 7; s++) g.fillRect(x + 52 + s * 38, 118, 16, 30);
+        g.fillStyle = 'rgba(255,255,255,0.20)';
+        g.fillRect(x + 26, 110, 60, 210);
+        g.fillStyle = cols[i]!; g.fillRect(x + 8, 18, w / 6 - 16, 54);
+        g.fillStyle = i % 2 ? '#111' : '#fff'; g.textAlign = 'center';
+        g.font = 'bold 40px Arial, sans-serif';
+        g.fillText('SHOP', x + w / 12, 58);
+        g.fillStyle = '#05070a'; g.fillRect(x, 0, 7, h);
+      }
+    });
+    // Segmented wrap along a footprint polyline. `bands` are
+    // [y0, y1, texture] rows; texture slices follow arc length.
+    type Pt = [number, number];
+    const wrap = (
+      tag: string, pts: Pt[],
+      bands: [number, number, THREE.Texture | null, string, number?, number?][],
+      divisions: number[] = [],
+    ): void => {
+      const segs: { a: Pt; b: Pt; len: number; start: number }[] = [];
+      let total = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i]!; const b = pts[i + 1]!;
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        segs.push({ a, b, len, start: total });
+        total += len;
+      }
+      // Black backing shell behind the whole wrap.
+      for (const [i, s] of segs.entries()) {
+        panel(`${id}-${tag}-back-${i}`, s.a, s.b, 0.3, 25.7, darkMetal, 0.32, 0.55);
+      }
+      for (const [y0, y1, tex, name, repeatM, offsetFrac] of bands) {
+        for (const [i, s] of segs.entries()) {
+          const dx = s.b[0] - s.a[0]; const dz = s.b[1] - s.a[1];
+          let nx = dz / s.len; let nz = -dx / s.len;
+          const mx = (s.a[0] + s.b[0]) / 2; const mz = (s.a[1] + s.b[1]) / 2;
+          if ((mx - cx) * nx + (mz - cz) * nz < 0) { nx = -nx; nz = -nz; }
+          let mat: THREE.Material;
+          if (tex) {
+            const slice = tex.clone();
+            const span = repeatM ?? total;
+            slice.wrapS = THREE.RepeatWrapping;
+            slice.repeat.set(s.len / span, 1);
+            slice.offset.set((offsetFrac ?? 0) + s.start / span, 0);
+            slice.needsUpdate = true;
+            mat = new THREE.MeshBasicMaterial({ map: slice, toneMapped: false });
+          } else {
+            mat = new THREE.MeshBasicMaterial({ color: 0x10243e, toneMapped: false });
+          }
+          const mesh = new THREE.Mesh(new THREE.PlaneGeometry(s.len + 0.04, y1 - y0), mat);
+          mesh.name = `${id}-${tag}-${name}-${i}`;
+          mesh.position.set(mx + nx * 0.66, (y0 + y1) / 2, mz + nz * 0.66);
+          mesh.rotation.y = Math.atan2(nx, nz);
+          current.add(mesh);
+        }
+      }
+      // Vertical black seams at screen divisions (arc-length m).
+      for (const d of divisions) {
+        const s = segs.find((q) => d >= q.start && d <= q.start + q.len) ?? segs[segs.length - 1]!;
+        const f = (d - s.start) / s.len;
+        const px = s.a[0] + (s.b[0] - s.a[0]) * f;
+        const pz = s.a[1] + (s.b[1] - s.a[1]) * f;
+        const dx = s.b[0] - s.a[0]; const dz = s.b[1] - s.a[1];
+        let nx = dz / s.len; let nz = -dx / s.len;
+        if ((px - cx) * nx + (pz - cz) * nz < 0) { nx = -nx; nz = -nz; }
+        box(`${id}-${tag}-seam-${Math.round(d)}`, 0.55, 8.2, 0.55,
+          px + nx * 0.62, 11.3, pz + nz * 0.62, darkMetal, Math.atan2(-dz, dx));
+      }
+    };
+    // East wrap: SE diagonal, curved arc, NE diagonal to 46th.
+    const eastPts: Pt[] = [
+      [-23.92, -255.73], [-26.74, -267.79], [-30.5, -272.6],
+      [-32.85, -274.11], [-30.09, -275.95], [-28.45, -277.83],
+      [-27.28, -280.03], [-26.62, -282.43], [-26.5, -284.09],
+      [-26.78, -286.56], [-27.6, -288.91], [-28.94, -291.02],
+      [-30.71, -292.77], [-32.83, -294.08], [-35.19, -294.87],
+      [-38.5, -295.08], [-31.9, -300.92], [-33.01, -305.37],
+      [-34.95, -313.18],
+    ];
+    const eastLen = eastPts.reduce((sum, p, i) =>
+      i === 0 ? 0 : sum + Math.hypot(p[0] - eastPts[i - 1]![0], p[1] - eastPts[i - 1]![1]), 0);
+    // Lower row: four screens in one 4-up composite texture,
+    // black seams at the quarter divisions.
+    const lowerComposite = ledTexture(4096, 512, (g, w, h) => {
+      const quarters: [string, string, string][] = [
+        ['#2a0a4a', '#c2187a', 'NYC'],
+        ['#062a33', '#00c2a8', 'BROADWAY'],
+        ['#b3122e', '#7a0a1e', '45TH ST'],
+        ['#1b2a6b', '#0ea5e9', 'MARQUIS'],
+      ];
+      quarters.forEach(([c1, c2, label], qi) => {
+        const x0 = qi * (w / 4);
+        const grad = g.createLinearGradient(x0, 0, x0 + w / 4, h);
+        grad.addColorStop(0, c1); grad.addColorStop(1, c2);
+        g.fillStyle = grad; g.fillRect(x0, 0, w / 4, h);
+        g.save();
+        g.beginPath(); g.rect(x0, 0, w / 4, h); g.clip();
+        g.translate(x0, 0);
+        skyline(g, w / 4, h, 'rgba(5,10,24,0.72)', '#ffd98a', 13 + qi * 17);
+        g.restore();
+        g.fillStyle = '#fff'; g.textAlign = 'center';
+        g.font = `bold ${label.length > 7 ? 104 : 138}px Arial, sans-serif`;
+        g.fillText(label, x0 + w / 8, h * 0.40);
+        g.font = '300 48px Arial, sans-serif';
+        g.fillText('TIMES SQUARE', x0 + w / 8, h * 0.62);
+        g.fillStyle = '#05070a'; g.fillRect(x0 - 5, 0, 10, h);
+      });
+      ledDots(g, w, h);
+    });
+    wrap('billboard-east', eastPts, [
+      [0.4, 6.7, retailArt, 'retail', 42],
+      [6.7, 7.5, logoBand, 'band-low', 16],
+      [7.5, 15.3, lowerComposite, 'lower'],
+      [15.3, 16.2, logoBand, 'band-mid', 16],
+      [16.2, 24.7, topArt, 'top'],
+      [24.7, 25.6, logoBand, 'band-top', 16],
+    ], [eastLen / 4, eastLen / 2, (3 * eastLen) / 4]);
+    // South return to the SE corner seam.
+    wrap('billboard-south', [[-44, -253.6], [-32.57, -253.71], [-32.57, -255.74], [-23.92, -255.73]], [
+      [0.4, 6.7, retailArt, 'retail', 42],
+      [6.7, 7.5, logoBand, 'band-low', 16],
+      [7.5, 15.3, lowerComposite, 'lower', eastLen, 0.72],
+      [15.3, 16.2, logoBand, 'band-mid', 16],
+      [16.2, 24.7, topArt, 'top', eastLen, 0.72],
+      [24.7, 25.6, logoBand, 'band-top', 16],
+    ], [10]);
 
     /* ================= drum restaurant ================= */
     part('drum-restaurant');
     const drum = new THREE.Mesh(new THREE.CylinderGeometry(10, 10, 7, 36, 1, false), coolGlass);
     drum.name = `${id}-drum-glass`;
-    drum.position.set(-38, POD + 4.6, -283);
+    drum.position.set(-45, POD + 4.6, -283);
     current.add(drum);
     const drumRoof = new THREE.Mesh(new THREE.CylinderGeometry(10.7, 10.7, 0.7, 36), roofMat);
     drumRoof.name = `${id}-drum-roof`;
-    drumRoof.position.set(-38, POD + 8.45, -283);
+    drumRoof.position.set(-45, POD + 8.45, -283);
     current.add(drumRoof);
-    const drumBase = new THREE.Mesh(new THREE.CylinderGeometry(10.4, 10.4, 1.1, 36), darkMetal);
+    const drumBase = new THREE.Mesh(new THREE.CylinderGeometry(10.4, 10.4, 1.1, 36), podiumMat);
     drumBase.name = `${id}-drum-base`;
-    drumBase.position.set(-38, POD + 1.6, -283);
+    drumBase.position.set(-45, POD + 1.6, -283);
     current.add(drumBase);
     for (let i = 0; i < 18; i++) {
       const a = (i / 18) * Math.PI * 2;
       box(`${id}-drum-mullion-${i}`, 0.22, 7, 0.22,
-        -38 + Math.cos(a) * 10.05, POD + 4.6, -283 + Math.sin(a) * 10.05, darkMetal);
+        -45 + Math.cos(a) * 10.05, POD + 4.6, -283 + Math.sin(a) * 10.05, darkMetal);
       box(`${id}-terrace-post-${i}`, 0.14, 1.1, 0.14,
-        -38 + Math.cos(a) * 13.5, POD + 1.7, -283 + Math.sin(a) * 13.5, darkMetal);
+        -45 + Math.cos(a) * 13.5, POD + 1.7, -283 + Math.sin(a) * 13.5, darkMetal);
     }
     const terrace = new THREE.Mesh(new THREE.CylinderGeometry(11.6, 11.6, 0.5, 36), roofMat);
     terrace.name = `${id}-drum-terrace`;
-    terrace.position.set(-38, POD + 1.05, -283);
+    terrace.position.set(-45, POD + 1.05, -283);
     current.add(terrace);
     // Warm interior glow ring inside drum glass.
     const drumGlow = new THREE.Mesh(new THREE.CylinderGeometry(9.2, 9.2, 4.5, 24, 1, true), warmGlass);
     drumGlow.name = `${id}-drum-glow`;
-    drumGlow.position.set(-38, POD + 4.4, -283);
+    drumGlow.position.set(-45, POD + 4.4, -283);
     current.add(drumGlow);
 
     /* ================= theatre marquee (45th) ================= */
     part('theatre-marquee');
-    const marquisLetters = textMat('#565b60', '#8fb4ff', ['MARQUIS THEATRE']);
-    panel(`${id}-marquis-letters`, [-98, -253.6], [-58, -253.65], 13.2, 16.8, marquisLetters, 1.05, 0.4);
-    box(`${id}-marquee-canopy`, 34, 0.6, 4.6, -78, 8.6, -251.2, darkMetal);
-    const marqueeFace = screenMat('#c9ccd0', '#9aa0a6', 'MARQUIS');
-    panel(`${id}-marquee-face`, [-95, -249.1], [-61, -249.1], 9.0, 12.2, marqueeFace, 0.3, 0.5);
-    box(`${id}-marquee-soffit`, 34, 0.35, 4.6, -78, 8.25, -251.2, warmGlass);
-    for (let i = 0; i < 5; i++) {
-      box(`${id}-marquee-post-${i}`, 0.25, 8.6, 0.25, -93 + i * 7.5, 4.3, -249.6, darkMetal);
-      box(`${id}-poster-case-${i}`, 2.4, 3.6, 0.3, -92 + i * 7, 2.4, -253.0, screenMat('#263238', '#b01e28'));
-      box(`${id}-theatre-door-${i}`, 1.9, 3.8, 0.25, -88.5 + i * 5.2, 1.9, -253.05, coolGlass);
+    // Reference: huge white fascia, blue MARQUIS THEATRE letters,
+    // perforated soffit projecting over sidewalk, warm glass lobby,
+    // poster wall, planters; LED screen above the fascia.
+    const fasciaMat = canvasMat(2048, 192, (g, w, h) => {
+      g.fillStyle = '#eef0f2'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#0a3570'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = 'bold 118px Arial, sans-serif';
+      g.fillText('MARQUIS THEATRE', w / 2, h / 2 + 4);
+    }) ?? new THREE.MeshBasicMaterial({ color: 0xeef0f2 });
+    const soffitMat = canvasMat(512, 512, (g, w, h) => {
+      g.fillStyle = '#cbb98f'; g.fillRect(0, 0, w, h);
+      g.fillStyle = 'rgba(90,70,40,0.55)';
+      for (let y = 8; y < h; y += 18) for (let x = 8; x < w; x += 18) {
+        g.beginPath(); g.arc(x, y, 3, 0, Math.PI * 2); g.fill();
+      }
+    }, false) ?? warmGlass;
+    // LED screen above fascia (generic content).
+    const theatreLed = canvasMat(1024, 512, (g, w, h) => {
+      const grad = g.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#0d1b2e'); grad.addColorStop(1, '#274b73');
+      g.fillStyle = grad; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#f5d98b';
+      for (let i = 0; i < 140; i++) g.fillRect((i * 67) % w, (i * 41) % (h * 0.55), 3, 3);
+      g.fillStyle = '#081120';
+      let x = 0;
+      for (let i = 0; x < w; i++) {
+        const bw = 46 + (i * 37) % 70; const bh = 120 + (i * 83) % 220;
+        g.fillRect(x, h - bh, bw, bh);
+        g.fillStyle = '#ffd98a';
+        for (let wy = h - bh + 16; wy < h - 18; wy += 26)
+          for (let wx = x + 8; wx < x + bw - 10; wx += 18)
+            if ((wx + wy) % 3) g.fillRect(wx, wy, 7, 10);
+        g.fillStyle = '#081120'; x += bw + 6;
+      }
+      g.strokeStyle = '#05070a'; g.lineWidth = 16; g.strokeRect(0, 0, w, h);
+    }) ?? screenMat('#0d1b2e', '#274b73');
+    panel(`${id}-theatre-led`, [-96, -252.6], [-60, -252.6], 10.2, 19.5,
+      theatreLed, 0.9, 0.8);
+    box(`${id}-theatre-led-frame`, 37, 0.5, 1.1, -78, 19.75, -251.7, darkMetal);
+    // White fascia + projecting soffit canopy.
+    box(`${id}-marquee-fascia`, 38, 3.1, 0.7, -78, 8.55, -246.9, fasciaMat);
+    box(`${id}-marquee-canopy`, 38, 0.55, 6.8, -78, 6.85, -250.1, darkMetal);
+    box(`${id}-marquee-soffit`, 37.6, 0.22, 6.5, -78, 6.52, -250.1, soffitMat);
+    for (let i = 0; i < 16; i++) {
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6),
+        new THREE.MeshBasicMaterial({ color: 0xffe2b0 }));
+      bulb.name = `${id}-marquee-downlight-${i}`;
+      bulb.position.set(-95 + i * 2.27, 6.32, -248.2);
+      current.add(bulb);
+    }
+    // Warm glass lobby, doors, poster wall, planters.
+    panel(`${id}-theatre-lobby`, [-96, -253.6], [-60, -253.6], 0.4, 6.4, warmGlass, 0.5, 0.3);
+    for (let i = 0; i < 13; i++) {
+      box(`${id}-theatre-mullion-${i}`, 0.16, 6.0, 0.16, -95 + i * 2.9, 3.4, -252.9, darkMetal);
+    }
+    for (let i = 0; i < 6; i++) {
+      box(`${id}-theatre-door-${i}`, 1.8, 3.9, 0.28, -92 + i * 3.1, 1.95, -252.85, coolGlass);
+      box(`${id}-theatre-door-frame-${i}`, 2.0, 0.25, 0.34, -92 + i * 3.1, 4.0, -252.85, darkMetal);
+    }
+    for (let i = 0; i < 3; i++) {
+      box(`${id}-poster-case-${i}`, 3.0, 4.6, 0.3, -70 + i * 4.2, 2.7, -252.8,
+        screenMat(i % 2 ? '#1a2433' : '#33241a', '#5a7a9a'));
+      box(`${id}-poster-frame-${i}`, 3.3, 0.25, 0.36, -70 + i * 4.2, 5.1, -252.8, darkMetal);
+    }
+    const planterMat = new THREE.MeshStandardMaterial({ color: 0x2e4a2c, roughness: 0.95, emissive: 0x14240f, emissiveIntensity: 0.6 });
+    for (const px of [-97.5, -58.5]) {
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 0.9, 1.0, 14), roofMat);
+      pot.name = `${id}-planter-pot-${px}`;
+      pot.position.set(px, 0.5, -248.6);
+      current.add(pot);
+      const shrub = new THREE.Mesh(new THREE.ConeGeometry(1.05, 2.6, 10), planterMat);
+      shrub.name = `${id}-planter-shrub-${px}`;
+      shrub.position.set(px, 2.2, -248.6);
+      current.add(shrub);
     }
 
     /* ================= hotel entrance ================= */
     part('hotel-entrance');
-    const script = textMat('#f0ece4', '#b01e28', ['Marriott', 'NEW YORK MARQUIS'], true);
-    panel(`${id}-entrance-sign`, [-138, -253.6], [-106, -253.65], 6.5, 13, script, 1.05, 0.4);
-    box(`${id}-porte-cochere`, 26, 0.55, 6.5, -122, 5.6, -250.2, darkMetal);
-    box(`${id}-porte-fascia`, 26, 1.1, 0.4, -122, 5.0, -247.1, redMat);
-    for (let i = 0; i < 4; i++) {
-      box(`${id}-porte-post-${i}`, 0.35, 5.6, 0.35, -133 + i * 7.3, 2.8, -247.6, darkMetal);
-      box(`${id}-entrance-door-${i}`, 2.0, 4.0, 0.25, -130 + i * 5.4, 2.0, -253.05, warmGlass);
+    // Reference: projecting BLACK box sign (red M, white
+    // MARRIOTT [MARQUIS]), deep warm bulb soffit, round concrete
+    // columns, conical bollards, red totem, revolving doors.
+    const entranceSign = canvasMat(2048, 320, (g, w, h) => {
+      g.fillStyle = '#0c0d0f'; g.fillRect(0, 0, w, h);
+      g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 4;
+      g.strokeRect(26, 26, w - 52, h - 52);
+      // red Marriott M
+      g.strokeStyle = '#d21f2c'; g.lineWidth = 52; g.lineJoin = 'miter'; g.lineCap = 'butt';
+      g.beginPath();
+      g.moveTo(300, 238); g.lineTo(380, 66); g.lineTo(455, 172);
+      g.lineTo(530, 66); g.lineTo(610, 238); g.stroke();
+      g.fillStyle = '#f4f6f2'; g.textBaseline = 'middle'; g.textAlign = 'left';
+      g.font = '300 104px Arial, sans-serif';
+      g.fillText('MARRIOTT', 680, 168);
+      g.strokeStyle = '#f4f6f2'; g.lineWidth = 5;
+      g.strokeRect(1290, 105, 560, 126);
+      g.font = '300 96px Arial, sans-serif';
+      g.fillText('MARQUIS', 1335, 172);
+    }) ?? new THREE.MeshBasicMaterial({ color: 0x0c0d0f });
+    const blackMetal = new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: 0.4, metalness: 0.6, emissive: 0x050607, emissiveIntensity: 0.8 });
+    const chrome = new THREE.MeshStandardMaterial({ color: 0xb9c2c9, roughness: 0.25, metalness: 0.85, emissive: 0x3a4148, emissiveIntensity: 0.6 });
+    // Projecting sign box + canopy slab + warm soffit.
+    box(`${id}-entrance-sign-box`, 27, 3.4, 7.6, -122, 9.1, -249.8, blackMetal);
+    box(`${id}-entrance-sign-face`, 26.6, 3.1, 0.35, -122, 9.1, -245.85, entranceSign);
+    box(`${id}-entrance-canopy`, 29, 0.6, 8.6, -122, 7.15, -249.4, blackMetal);
+    const warmSoffit = new THREE.MeshStandardMaterial({ color: 0xd99a4e, roughness: 0.7, emissive: 0xff9d3c, emissiveIntensity: 0.95 });
+    box(`${id}-entrance-soffit`, 28.4, 0.25, 8.0, -122, 6.8, -249.4, warmSoffit);
+    for (let r = 0; r < 3; r++) {
+      box(`${id}-soffit-panel-${r}`, 27, 0.18, 1.9, -122, 6.62, -252.2 + r * 2.7, warmSoffit);
+      for (let i = 0; i < 22; i++) {
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6),
+          new THREE.MeshBasicMaterial({ color: 0xfff0c8 }));
+        bulb.name = `${id}-soffit-bulb-${r}-${i}`;
+        bulb.position.set(-134.5 + i * 1.19, 6.48, -252.2 + r * 2.7);
+        current.add(bulb);
+      }
     }
-    box(`${id}-lobby-glow`, 24, 5.2, 0.3, -122, 2.7, -253.35, warmGlass);
-    // North (46th) service/entrance frontage.
-    panel(`${id}-north-sign`, [-130, -313.1], [-104, -313.1], 6.5, 11, script, 1.05, 0.4);
-    box(`${id}-north-canopy`, 22, 0.5, 4.5, -117, 5.2, -315.6, darkMetal);
+    // Round concrete columns + angled supports.
+    const columnMat = new THREE.MeshStandardMaterial({ color: 0x8d8578, roughness: 0.85, emissive: 0x38332c, emissiveIntensity: 0.65 });
+    for (const px of [-134, -122, -110]) {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.15, 7.0, 18), columnMat);
+      col.name = `${id}-entrance-column-${px}`;
+      col.position.set(px, 3.5, -250.6);
+      current.add(col);
+    }
+    // Glass front, revolving doors, swing doors.
+    panel(`${id}-entrance-glass`, [-137, -253.6], [-107, -253.6], 0.4, 6.6, warmGlass, 0.55, 0.3);
+    for (let i = 0; i < 11; i++) {
+      box(`${id}-entrance-mullion-${i}`, 0.18, 6.2, 0.18, -136 + i * 2.9, 3.5, -252.85, chrome);
+    }
+    box(`${id}-entrance-transom`, 30, 0.3, 0.3, -122, 6.35, -252.85, chrome);
+    box(`${id}-lobby-backwall`, 26, 4.6, 0.25, -122, 2.6, -253.45, warmGlass);
+    for (const px of [-128, -118]) {
+      const drumDoor = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 3.9, 20, 1, true), podiumGlass);
+      drumDoor.name = `${id}-revolving-door-${px}`;
+      drumDoor.position.set(px, 1.95, -252.4);
+      current.add(drumDoor);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.0, 0.35, 20), chrome);
+      cap.name = `${id}-revolving-cap-${px}`;
+      cap.position.set(px, 4.05, -252.4);
+      current.add(cap);
+      box(`${id}-revolving-wing-${px}`, 3.6, 3.8, 0.12, px, 1.9, -252.4, chrome, 0.6);
+      box(`${id}-revolving-wing2-${px}`, 3.6, 3.8, 0.12, px, 1.9, -252.4, chrome, 0.6 + Math.PI / 2);
+    }
     for (let i = 0; i < 4; i++) {
-      box(`${id}-north-door-${i}`, 2.0, 4.0, 0.25, -125 + i * 5.4, 2.0, -313.45, warmGlass);
+      box(`${id}-entrance-door-${i}`, 1.9, 4.0, 0.28, -135 + i * 2.6 + (i > 1 ? 14.5 : 0), 2.0, -252.8, coolGlass);
+    }
+    // Pink directory totem + red hotel-entrance totem.
+    const directory = canvasMat(384, 1024, (g, w, h) => {
+      g.fillStyle = '#e91e63'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#fff'; g.textAlign = 'left';
+      g.font = 'bold 44px Arial, sans-serif';
+      g.fillText('MARRIOTT', 28, 70); g.fillText('MARQUIS', 28, 122);
+      g.font = '36px Arial, sans-serif'; g.fillText('NEW YORK', 28, 172);
+      g.font = '34px Arial, sans-serif';
+      ['Hotel Lobby', 'Marquis Theatre', 'The View', 'Restaurant', 'Ballroom'].forEach((s, i) => {
+        g.fillText(s, 28, 300 + i * 130);
+        g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 3;
+        g.beginPath(); g.moveTo(28, 340 + i * 130); g.lineTo(w - 28, 340 + i * 130); g.stroke();
+      });
+    }) ?? redMat;
+    box(`${id}-directory-totem`, 1.7, 4.4, 0.45, -138.5, 2.2, -250.8, directory);
+    box(`${id}-directory-base`, 1.9, 0.4, 0.7, -138.5, 0.2, -250.8, chrome);
+    const hotelTotem = textMat('#d21f2c', '#ffffff', ['Hotel', 'Entrance']);
+    box(`${id}-hotel-totem`, 1.5, 3.2, 0.5, -106.5, 1.6, -249.6, hotelTotem);
+    // Conical concrete bollards along driveway edge.
+    for (let i = 0; i < 6; i++) {
+      const bol = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.58, 1.25, 14), columnMat);
+      bol.name = `${id}-bollard-${i}`;
+      bol.position.set(-135 + i * 5.2, 0.58, -246.2);
+      current.add(bol);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.44, 0.4, 14), columnMat);
+      tip.name = `${id}-bollard-tip-${i}`;
+      tip.position.set(-135 + i * 5.2, 1.32, -246.2);
+      current.add(tip);
+    }
+    // North (46th) entrance: smaller black sign + canopy + doors.
+    box(`${id}-north-sign-box`, 20, 2.6, 5.5, -117, 8.2, -315.6, blackMetal);
+    box(`${id}-north-sign-face`, 19.6, 2.3, 0.35, -117, 8.2, -318.5, entranceSign);
+    box(`${id}-north-canopy`, 22, 0.5, 6.5, -117, 6.6, -316.2, blackMetal);
+    box(`${id}-north-soffit`, 21.4, 0.22, 6.0, -117, 6.3, -316.2, warmSoffit);
+    panel(`${id}-north-glass`, [-128, -313.1], [-106, -313.1], 0.4, 6.2, warmGlass, 0.55, 0.3);
+    for (let i = 0; i < 4; i++) {
+      box(`${id}-north-door-${i}`, 2.0, 4.0, 0.28, -125 + i * 5.4, 2.0, -313.85, coolGlass);
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.95, 6.6, 16), columnMat);
+      col.name = `${id}-north-column-${i}`;
+      col.position.set(-126 + i * 6, 3.3, -317.4);
+      current.add(col);
     }
 
     /* ================= blade signs ================= */
     part('blade-signs');
-    const blade = canvasMat(192, 1024, (g, w, h) => {
+    const blade = canvasMat(256, 1280, (g, w, h) => {
       g.fillStyle = '#c01622'; g.fillRect(0, 0, w, h);
-      g.fillStyle = '#fff'; g.textAlign = 'center';
-      g.save(); g.translate(w / 2, h / 2); g.rotate(-Math.PI / 2);
-      g.font = 'bold 92px Arial, sans-serif'; g.textBaseline = 'middle';
-      g.fillText('MARRIOTT MARQUIS', 0, -38);
-      g.font = 'bold 72px Arial, sans-serif';
-      g.fillText('NEW YORK', 0, 52);
+      g.fillStyle = '#0c0d0f'; g.fillRect(0, 0, w, 150);
+      g.strokeStyle = '#d21f2c'; g.lineWidth = 26; g.lineJoin = 'miter';
+      g.beginPath(); g.moveTo(62, 118); g.lineTo(98, 36); g.lineTo(128, 86);
+      g.lineTo(158, 36); g.lineTo(194, 118); g.stroke();
+      g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.save(); g.translate(w / 2 - 34, h / 2 + 40); g.rotate(Math.PI / 2);
+      g.font = 'bold 74px Arial, sans-serif';
+      g.fillText('MARRIOTT MARQUIS', 0, 0);
       g.restore();
-      g.beginPath(); g.arc(w / 2, h - 90, 62, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#c01622'; g.font = 'bold 96px Arial, sans-serif';
-      g.textBaseline = 'middle'; g.fillText('P', w / 2, h - 84);
+      g.save(); g.translate(w / 2 + 52, h / 2 + 40); g.rotate(Math.PI / 2);
+      g.font = 'bold 58px Arial, sans-serif';
+      g.fillText('NEW YORK', 0, 0);
+      g.restore();
+      g.beginPath(); g.arc(w / 2, h - 105, 72, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#c01622'; g.font = 'bold 104px Arial, sans-serif';
+      g.fillText('P', w / 2, h - 98);
     }) ?? redMat;
     box(`${id}-blade-45th`, 0.7, 19, 3.4, -52, 14.5, -251.6, blade);
     box(`${id}-blade-broadway`, 3.4, 19, 0.7, -25.5, 14.5, -262, blade);
@@ -401,44 +787,65 @@ export class MarriottMarquis extends SceneComponent {
     box(`${id}-atrium-west-wall`, 1.2, WING_TOP - POD, 22, -147, (POD + WING_TOP) / 2, -283.5, concreteMat);
     box(`${id}-atrium-west-slit`, 0.35, WING_TOP - POD - 24, 1.1, -147.7, (POD + WING_TOP) / 2, -283.5, coolGlass);
 
-    /* ================= crown fins / The View ================= */
-    part('crown-fins');
-    // Dark glass View band inset at centre-west (reference), not
-    // across the full wings; wing parapets stay plain concrete.
-    box(`${id}-view-band`, 50, 6, 34, -110, WING_TOP + 4.2, -283.5, coolGlass);
-    for (let i = 0; i < 12; i++) {
-      box(`${id}-view-mullion-${i}`, 0.3, 6, 0.3, -133 + i * 4.2, WING_TOP + 4.2, -266.2, darkMetal);
-      box(`${id}-view-mullion-n${i}`, 0.3, 6, 0.3, -133 + i * 4.2, WING_TOP + 4.2, -300.8, darkMetal);
+    /* ================= crown: penthouse + The View drum ================= */
+    part('crown-view');
+    // Reference aerial/east/west: NO sail fins. Flat wing roofs;
+    // a rectangular penthouse block spans between the wings
+    // west-of-centre, topped by the circular revolving-restaurant
+    // drum (The View) with a pale disc roof at recorded height.
+    // Penthouse: glass band (top floors) over concrete base,
+    // seated on both wing roofs, bridging the atrium.
+    box(`${id}-penthouse-base`, 48, 3.2, 37, -108, WING_TOP + 1.6, -283.5, concreteMat);
+    box(`${id}-view-band`, 46, 4.6, 35, -108, WING_TOP + 5.5, -283.5, coolGlass);
+    for (let i = 0; i < 11; i++) {
+      box(`${id}-view-mullion-s${i}`, 0.3, 4.6, 0.3, -129 + i * 4.2, WING_TOP + 5.5, -265.8, darkMetal);
+      box(`${id}-view-mullion-n${i}`, 0.3, 4.6, 0.3, -129 + i * 4.2, WING_TOP + 5.5, -301.2, darkMetal);
+      box(`${id}-view-mullion-e${i}`, 0.3, 4.6, 0.3, -84.8, WING_TOP + 5.5, -299 + i * 3.1, darkMetal);
+      box(`${id}-view-mullion-w${i}`, 0.3, 4.6, 0.3, -131.2, WING_TOP + 5.5, -299 + i * 3.1, darkMetal);
     }
-    box(`${id}-view-roof`, 46, 1.0, 32, -110, WING_TOP + 7.7, -283.5, roofMat);
-    // Sail fins: curved triangular blades rising to recorded roof.
-    const fin = (name: string, x: number, z: number, len: number, top: number): void => {
-      const shape = new THREE.Shape();
-      shape.moveTo(-len / 2, 0);
-      shape.lineTo(len / 2, 0);
-      shape.quadraticCurveTo(len * 0.30, top * 0.55, len * 0.05, top);
-      shape.quadraticCurveTo(-len * 0.18, top * 0.45, -len / 2, 0);
-      const geo = new THREE.ExtrudeGeometry(shape, { depth: 1.3, bevelEnabled: false });
-      const mesh = new THREE.Mesh(geo, concreteMat);
-      mesh.name = name;
-      mesh.rotation.y = Math.PI / 2; // sail profile faces east
-      mesh.position.set(x - 0.65, WING_TOP + 7.7, z);
-      current.add(mesh);
-    };
-    fin(`${id}-fin-main`, -98, -283.5, 20, H - WING_TOP - 7.7);
-    fin(`${id}-fin-south`, -114, -263.25, 14, H - WING_TOP - 9.5);
-    fin(`${id}-fin-north`, -114, -303.25, 14, H - WING_TOP - 9.5);
+    box(`${id}-penthouse-roof`, 48.5, 0.55, 37.5, -108, WING_TOP + 8.05, -283.5, concreteMat);
+    // Circular View drum: glass ring, mullions, pale disc roof.
+    const viewDrum = new THREE.Mesh(new THREE.CylinderGeometry(12.6, 12.6, 3.9, 40), coolGlass);
+    viewDrum.name = `${id}-view-drum-glass`;
+    viewDrum.position.set(-108, H - 2.6, -283.5);
+    current.add(viewDrum);
+    const viewGlow = new THREE.Mesh(new THREE.CylinderGeometry(11.8, 11.8, 2.6, 32, 1, true), warmGlass);
+    viewGlow.name = `${id}-view-drum-glow`;
+    viewGlow.position.set(-108, H - 2.6, -283.5);
+    current.add(viewGlow);
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      box(`${id}-view-drum-mullion-${i}`, 0.28, 3.9, 0.28,
+        -108 + Math.cos(a) * 12.65, H - 2.6, -283.5 + Math.sin(a) * 12.65, darkMetal);
+    }
+    const viewRoof = new THREE.Mesh(new THREE.CylinderGeometry(13.5, 13.5, 0.85, 40),
+      new THREE.MeshStandardMaterial({ color: 0xd8d2c6, roughness: 0.8, emissive: 0x55504a, emissiveIntensity: 0.7 }));
+    viewRoof.name = `${id}-view-drum-roof`;
+    viewRoof.position.set(-108, H - 0.45, -283.5);
+    current.add(viewRoof);
+    const viewCap = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 0.7, 20), roofMat);
+    viewCap.name = `${id}-view-drum-cap`;
+    viewCap.position.set(-108, H + 0.3, -283.5);
+    current.add(viewCap);
 
     /* ================= roof plant ================= */
     part('roof-plant');
-    box(`${id}-bulkhead-s`, 18, 3.0, 10, -128, WING_TOP + 2.6, -263, roofMat);
-    box(`${id}-bulkhead-n`, 18, 3.0, 10, -128, WING_TOP + 2.6, -303, roofMat);
-    box(`${id}-hvac-1`, 6, 2.0, 5, -62, WING_TOP + 2.1, -262, darkMetal);
-    box(`${id}-hvac-2`, 6, 2.0, 5, -62, WING_TOP + 2.1, -304, darkMetal);
-    box(`${id}-vent`, 2, 2.6, 2, -140, WING_TOP + 2.4, -283, darkMetal);
-    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.34, 13, 8), darkMetal);
+    // Wing roof decks (grey, inset inside parapets) + rows of
+    // small HVAC units on the east halves, per aerial reference.
+    for (const [tag, zc] of [['s', -263.25], ['n', -303.25]] as const) {
+      box(`${id}-roof-deck-${tag}`, 106, 0.35, 15.5, -93, WING_TOP + 1.25, zc, roofMat);
+      for (let i = 0; i < 7; i++) {
+        box(`${id}-hvac-${tag}${i}`, 4.2, 1.5, 3.2, -78 + i * 6.2, WING_TOP + 2.15, zc - 3.4, roofMat);
+        box(`${id}-hvac2-${tag}${i}`, 4.2, 1.5, 3.2, -78 + i * 6.2, WING_TOP + 2.15, zc + 3.4, roofMat);
+      }
+      box(`${id}-bulkhead-${tag}`, 16, 2.8, 9, -138, WING_TOP + 2.5, zc, roofMat);
+      box(`${id}-bulkhead-cap-${tag}`, 16.6, 0.4, 9.6, -138, WING_TOP + 4.05, zc, concreteMat);
+    }
+    box(`${id}-vent`, 2, 2.4, 2, -120, WING_TOP + 2.3, -263, roofMat);
+    // Short mast on west bulkhead, clear of the View drum.
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.3, 7, 8), darkMetal);
     mast.name = `${id}-antenna`;
-    mast.position.set(-128, WING_TOP + 10, -283);
+    mast.position.set(-138, WING_TOP + 7.5, -263);
     current.add(mast);
   }
 }
