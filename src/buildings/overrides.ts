@@ -208,6 +208,22 @@ export const BUILDING_OVERRIDES: Readonly<Record<string, BuildingOverride>> = {
     ],
     ownFile: true,
   },
+  '1088995': {
+    name: 'NYPD Times Square Substation',
+    alsoKnownAs: '1479 Broadway',
+    tenants: ['New York City Police Department (Times Square Substation)'],
+    formerTenants: ['Times Square Information Center (1957-1993)'],
+    tenantSource:
+      'NYC/NYPD Nov 2018 substation reopening release; address listings. ' +
+      'Accessed 2026-12-16.',
+    features: [
+      'Single-storey glass-and-steel kiosk north of One Times Square; ' +
+        'Meshekoff mosaic map murals (1957) on east/west sides.',
+      'NEW YORK POLICE DEPT channel letters, NYPD blade signs, blue ' +
+        'canopy fascia; renovated 2018.',
+    ],
+    ownFile: true,
+  },
   '1024686': {
     name: '3 Times Square (Thomson Reuters Building)',
     tenants: [
