@@ -84,3 +84,33 @@ Billboard-east round (2026-12-16, fresh east/corner reference):
   logo band, illuminated retail at grade. Screens flush, bright,
   saturated, sharp corner seam. No white Marriott band (older
   form); generic composed LED art only.
+
+TurboSquid reference round (2026-12-16, local images only, do not commit):
+- Palette GREY, not beige/brown: light grey panelled concrete,
+  end walls near-white grey with fine panel grid, single dark
+  vertical slit (segmented) near centre of each end wall.
+- Long faces: dark window FIELD inset within light frame (wide
+  corner piers, blank band below parapet and above podium);
+  dense small windows floor by floor, thin horizontal ledges,
+  windows ~half floor height, many per floor (~60 across).
+- East notch deep between wings: back wall window-banded and
+  recessed; curved-front balcony stacks lower (~35-60m) and
+  upper (~85-110m) plus smaller stack near top, each with glass
+  barrel-vault top and light slab rings; round glass drum at
+  notch base above billboard.
+- Crown: dark glass penthouse box (2-3 floors) west-of-centre,
+  large light/white circular View drum with pale disc roof;
+  wing roofs light grey, rows of small white HVAC units along
+  edges, bulkheads.
+- Podium: light grey panelled, long horizontal slit band near
+  top below tower, small dark windows low, dark storefront at
+  grade; billboard only at east corner: two rows of colourful
+  multi-panel screens, thin black frame/separators, no logo bands.
+- Wireframes confirm: simple slab wings, notch stacks as
+  half-round extrusions, penthouse+drum, podium box.
+- Hidden Architecture section/plan (local only): two parallel
+  concrete bars N/S, setback east volumes (3 levels, semicircular
+  tops) connect creating full-height central atrium, circular
+  elevator nucleus with cabs in atrium, first six floors
+  congress/stores, atrium/reception 7th, rotating restaurant top.
+  Model stacks/atrium/podium/drum align; elevator cabs added.
