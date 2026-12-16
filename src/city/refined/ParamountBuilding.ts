@@ -259,12 +259,12 @@ export class ParamountBuilding extends SceneComponent {
 
     /* ---------- materials ---------- */
     const std = (opts: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(opts);
-    const brick = std({ map: brickTex ?? null, emissive: 0xffffff, emissiveMap: brickTex ?? null, emissiveIntensity: 0.48, color: brickTex ? 0xffffff : 0xc9b28b, roughness: 0.92 });
-    const commonBrick = std({ map: brickTex ?? null, color: 0xcbbca4, roughness: 0.95 });
-    const limestone = std({ map: limestoneTex ?? null, emissive: 0xffffff, emissiveMap: limestoneTex ?? null, emissiveIntensity: 0.42, color: limestoneTex ? 0xf7f2e8 : 0xd9d0be, roughness: 0.86 });
-    const rustic = std({ map: rusticTex ?? null, emissive: 0xffffff, emissiveMap: rusticTex ?? null, emissiveIntensity: 0.35, color: rusticTex ? 0xffffff : 0xdcd3c1, roughness: 0.85 });
-    const trim = std({ color: 0xefe4cc, emissive: 0x8a7a5c, emissiveIntensity: 0.3, roughness: 0.8 });
-    const pierStone = std({ color: 0xf2e6c8, emissive: 0x8a7a5c, emissiveIntensity: 0.35, roughness: 0.88 });
+    const brick = std({ map: brickTex ?? null, emissive: 0xffffff, emissiveMap: brickTex ?? null, emissiveIntensity: 0.66, color: brickTex ? 0xffffff : 0xc9b28b, roughness: 0.92 });
+    const commonBrick = std({ map: brickTex ?? null, emissive: 0xffffff, emissiveMap: brickTex ?? null, emissiveIntensity: 0.52, color: 0xe8dcc2, roughness: 0.95 });
+    const limestone = std({ map: limestoneTex ?? null, emissive: 0xffffff, emissiveMap: limestoneTex ?? null, emissiveIntensity: 0.58, color: limestoneTex ? 0xf7f2e8 : 0xd9d0be, roughness: 0.86 });
+    const rustic = std({ map: rusticTex ?? null, emissive: 0xffffff, emissiveMap: rusticTex ?? null, emissiveIntensity: 0.48, color: rusticTex ? 0xffffff : 0xdcd3c1, roughness: 0.85 });
+    const trim = std({ color: 0xefe4cc, emissive: 0x9a8a68, emissiveIntensity: 0.42, roughness: 0.8 });
+    const pierStone = std({ color: 0xf2e6c8, emissive: 0x9a8a68, emissiveIntensity: 0.46, roughness: 0.88 });
     const roofMat = std({ color: 0x7d786e, roughness: 0.95 });
     const bronze = std({ color: 0x55452e, roughness: 0.42, metalness: 0.6 });
     const darkBronze = std({ color: 0x2e2820, roughness: 0.5, metalness: 0.5 });
@@ -450,11 +450,16 @@ export class ParamountBuilding extends SceneComponent {
     consoleShape.lineTo(0, ch);
     consoleShape.closePath();
     const consoleGeo = new THREE.ExtrudeGeometry(consoleShape, { depth: 1.4, bevelEnabled: false });
-    for (const side of [ct.south, ct.north]) {
-      for (const lat of [-7.5, 7.5]) {
-        const p = place(side, lat - 0.7, ctBottom, 0);
-        const m = mesh(`${ID}-console-${side === ct.south ? 'south' : 'north'}-${lat}`,
-          consoleGeo, trim, p.x, p.y, p.z, side.yaw - Math.PI / 2);
+    // Consoles hug the tower edges (tower is 8.5 m wide in x, so
+    // offsets stay inside +-4.25) and embed 0.1 into the face.
+    const ctCx = (clockRect.x0 + clockRect.x1) / 2;
+    for (const southSide of [true, false]) {
+      for (const off of [-3.55, 3.55]) {
+        const m = mesh(`${ID}-console-${southSide ? 'south' : 'north'}-${off}`,
+          consoleGeo, trim,
+          ctCx + off + (southSide ? 0.7 : -0.7), ctBottom,
+          southSide ? clockRect.z1 - 0.1 : clockRect.z0 + 0.1,
+          southSide ? -Math.PI / 2 : Math.PI / 2);
         m.rotation.order = 'YXZ';
       }
     }
@@ -553,25 +558,52 @@ export class ParamountBuilding extends SceneComponent {
     const wingSouth: Rect = { x0: W, x1: towerBack, z0: midZ, z1: S };
     const wingNorth: Rect = { x0: W, x1: towerBack, z0: N, z1: midZ };
     const nwBay: Rect = { x0: W, x1: W + MODULE * 1.6, z0: N, z1: N + MODULE * 2 };
-    const wing = (name: string, r: Rect, topStory: number) => {
+    const wing = (name: string, r: Rect, topStory: number, exposeEast = false) => {
       const top = storyY(topStory);
       box(`${ID}-${name}-core`, r.x1 - r.x0 - 0.3, top - baseTop, r.z1 - r.z0 - 0.3,
         (r.x0 + r.x1) / 2, (baseTop + top) / 2, (r.z0 + r.z1) / 2, commonBrick);
       const f = sidesOf(r);
       for (const [key, side] of Object.entries(f) as [string, Side][]) {
-        if (key === 'east') continue;
-        wallPlane(`${ID}-${name}-${key}`, side, commonBrick, 0, side.length, baseTop, top - baseTop, -0.16);
+        // East faces of the main wings abut the tower; the NW bay's
+        // east face stands clear above the north wing roof, so it
+        // gets a finished elevation like every other exposed face.
+        if (key === 'east' && !exposeEast) continue;
+        wallPlane(`${ID}-${name}-${key}`, side, exposeEast ? brick : commonBrick, 0, side.length, baseTop, top - baseTop, -0.16);
         bayRun(side, -side.length / 2, side.length / 2, 6, topStory, baseTop, top);
         stoneBatch.on(side, 0, top + 0.4, side.length, 0.8, 0.34, -0.1);
+        stoneBatch.on(side, 0, top + 0.88, side.length, 0.18, 0.48, -0.1);
       }
       slab(`${ID}-${name}-roof`, r, top + 0.02, roofMat);
-      // Rooftop mechanical boxes.
+      // Roof detail for top-down/fly views: paving seams, bulkhead,
+      // vents, skylight, mechanical boxes, parapet inner cap.
+      const rw = r.x1 - r.x0, rd = r.z1 - r.z0;
+      for (let i = 1; i < 6; i++) {
+        darkBatch.at(r.x0 + (rw * i) / 6, top + 0.06, (r.z0 + r.z1) / 2, 0.18, 0.08, rd - 1.2);
+        darkBatch.at((r.x0 + r.x1) / 2, top + 0.06, r.z0 + (rd * i) / 6, rw - 1.2, 0.08, 0.18);
+      }
+      box(`${ID}-${name}-bulkhead`, Math.min(7, rw * 0.3), 2.6, Math.min(6, rd * 0.3),
+        r.x0 + rw * 0.3, top + 1.3, r.z0 + rd * 0.32, brick);
+      box(`${ID}-${name}-bulkhead-cap`, Math.min(7.6, rw * 0.3 + 0.6), 0.35, Math.min(6.6, rd * 0.3 + 0.6),
+        r.x0 + rw * 0.3, top + 2.75, r.z0 + rd * 0.32, trim);
+      box(`${ID}-${name}-skylight-frame`, Math.min(9.6, rw * 0.4 + 0.6), 0.5, Math.min(5.6, rd * 0.24 + 0.6),
+        r.x0 + rw * 0.62, top + 0.25, r.z0 + rd * 0.68, darkBronze);
+      box(`${ID}-${name}-skylight`, Math.min(9, rw * 0.4), 0.9, Math.min(5, rd * 0.24),
+        r.x0 + rw * 0.62, top + 0.45, r.z0 + rd * 0.68, tripartite);
       roofs.at((r.x0 + r.x1) / 2, top + 0.9, (r.z0 + r.z1) / 2, 6, 1.8, 5);
       roofs.at(r.x0 + 6, top + 0.7, r.z0 + 6, 4, 1.4, 4);
+      roofs.at(r.x1 - 5, top + 0.6, r.z1 - 5, 3.4, 1.2, 3.4);
+      for (const [fx, fz] of [[0.18, 0.78], [0.82, 0.2], [0.5, 0.88]] as const) {
+        mesh(`${ID}-${name}-vent-${fx}`,
+          new THREE.CylinderGeometry(0.55, 0.7, 1.7, 12), copper,
+          r.x0 + rw * fx, top + 0.85, r.z0 + rd * fz);
+        mesh(`${ID}-${name}-vent-cap-${fx}`,
+          new THREE.CylinderGeometry(0.85, 0.6, 0.5, 12), darkBronze,
+          r.x0 + rw * fx, top + 1.9, r.z0 + rd * fz);
+      }
     };
     wing('wing-south', wingSouth, 13);
     wing('wing-north', wingNorth, 10);
-    wing('wing-nw-bay', nwBay, 15);
+    wing('wing-nw-bay', nwBay, 15, true);
 
     /* ---------- five-storey limestone base ---------- */
     box(`${ID}-base-core`, lot.x1 - lot.x0 - 0.3, baseTop, lot.z1 - lot.z0 - 0.3,
@@ -821,7 +853,7 @@ export class ParamountBuilding extends SceneComponent {
       g.fillText('Hard Rock', cx, 872);
       g.font = '800 30px system-ui'; g.fillText('CAFE', cx, 912);
     });
-    box(`${ID}-guitar-cabinet`, 0.7, 13.5, 3.6, E + 1.15, 11.5, S - 2.6, darkBronze);
+    box(`${ID}-guitar-cabinet`, 0.7, 13.5, 3.6, E + 1.15, 11.5, S - 2.6, bronze);
     planeOn(`${ID}-guitar`, east,
       new THREE.MeshBasicMaterial({ map: guitarTex ?? null }),
       -27.9, 11.5, 3.4, 13.2, 1.55);
@@ -836,6 +868,37 @@ export class ParamountBuilding extends SceneComponent {
     planeOn(`${ID}-led-blade`, east,
       new THREE.MeshBasicMaterial({ map: bladeTex ?? null }),
       -27.9, storyY(8) + 3, 3.4, 10.5, 1.35);
+
+    // Guitar/blade/marquee side edges: bulb strips + logo returns so
+    // the south/north elevations read as lit signs, not black blobs.
+    const edgeTex = canvas(64, 512, (g) => {
+      g.fillStyle = '#3a2c1c'; g.fillRect(0, 0, 64, 512);
+      g.fillStyle = '#ffe9a8';
+      for (let y = 18; y < 512; y += 36) { g.beginPath(); g.arc(32, y, 9, 0, Math.PI * 2); g.fill(); }
+      g.fillStyle = '#ff7a1a'; g.fillRect(6, 0, 5, 512); g.fillRect(53, 0, 5, 512);
+    });
+    const edgeMat = new THREE.MeshBasicMaterial({ map: edgeTex ?? null });
+    for (const s of [-1, 1]) {
+      const gp = mesh(`${ID}-guitar-edge-${s}`, new THREE.PlaneGeometry(0.72, 13.4), edgeMat,
+        E + 1.15, 11.5, S - 2.6 + s * 1.82, s > 0 ? 0 : Math.PI);
+      void gp;
+      mesh(`${ID}-blade-edge-${s}`, new THREE.PlaneGeometry(0.5, 10.4), edgeMat,
+        E + 1.0, storyY(8) + 3, S - 2.6 + s * 1.72, s > 0 ? 0 : Math.PI);
+      // Marquee return logo panel facing south/north.
+      const rp3 = place(east, archLat + s * 9.62, marqueeY + 0.55, 1.75);
+      const logoSide = canvas(256, 256, (g) => {
+        g.fillStyle = '#241a12'; g.fillRect(0, 0, 256, 256);
+        g.fillStyle = '#e8b52c'; g.beginPath(); g.arc(128, 128, 112, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#c4161c'; g.beginPath(); g.arc(128, 128, 94, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#f4a21d'; g.beginPath(); g.arc(128, 128, 72, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#ffffff'; g.textAlign = 'center';
+        g.font = 'italic 800 38px Georgia, serif'; g.fillText('Hard Rock', 128, 124);
+        g.font = '800 26px system-ui'; g.fillText('CAFE', 128, 160);
+      });
+      mesh(`${ID}-marquee-return-logo-${s}`, new THREE.PlaneGeometry(3.3, 1.95),
+        new THREE.MeshBasicMaterial({ map: logoSide ?? null }),
+        rp3.x, rp3.y, rp3.z + (s > 0 ? -0.28 : 0.28), s > 0 ? Math.PI : 0);
+    }
 
     /* ---------- 43rd St office entrance + banners ---------- */
     const south = baseSides.south;
@@ -860,6 +923,19 @@ export class ParamountBuilding extends SceneComponent {
       }
     }
 
+
+    // West (8th Ave) ground floor: storefront rhythm like the other
+    // frontages, generic shop glass (no invented tenants), doors,
+    // dark transom band and a service entrance at the north end.
+    const west = baseSides.west;
+    for (let lat = -24; lat <= 24; lat += 12) {
+      planeOn(`${ID}-west-shop-${lat}`, west, shopMats[Math.abs(lat / 12) % 3]!,
+        lat, 2.15, 10, 4.3, -0.12);
+      darkBatch.on(west, lat, 4.55, 10.3, 0.55, 0.35, -0.02);
+      for (const d of [-2.6, 2.6]) metal.on(west, lat + d, 1.55, 1.15, 3.1, 0.18, 0.02);
+    }
+    planeOn(`${ID}-west-service-door`, west, darkBronze, 28.5, 1.9, 2.6, 3.8, -0.05);
+    stoneBatch.on(west, 28.5, 4.05, 3.4, 0.5, 0.45, -0.02);
 
     /* ---------- refinement: carved arch, sculpted marquee, entrance ---------- */
     const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffe9a8 });
