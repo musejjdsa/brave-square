@@ -226,3 +226,6 @@ named, labels concise, auto-push when done.
   alone, at a 3/4 angle showing most of the object, framed as
   close as possible (minimal wasted space), labeled, combined
   into one final image showing all distinct objects.
+- Refine named groups while occasionally viewing them in
+  isolation, tightly framed; make sure everything is aligned
+  with the building itself properly.
