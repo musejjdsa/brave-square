@@ -245,3 +245,10 @@ named, labels concise, auto-push when done.
   setback-volume depths and levels against reference sections
   side-by-side; reference images and any comparison containing
   them are local-only, never committed.
+- Wireframe review: add `&wire=1` to an isolation view (ortho,
+  group, or section) to replace mesh materials with dark
+  wireframe and inspect actual geometry/mesh density, e.g.
+  `?building=<id>&ortho=1&view=90&wire=1` is the wireframe
+  east (front) elevation. Note texture-drawn detail (window
+  bands, screens) has no geometry, so it will not appear as
+  mesh lines — that absence is itself the finding.
