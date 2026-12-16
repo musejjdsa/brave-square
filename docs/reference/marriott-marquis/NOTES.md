@@ -40,3 +40,47 @@ Floor-band round (2026-12-16, 2-3 floors at a time):
   wing parapets plain; roof plant sits on wing roofs.
 - Podium: grey metal, warm upper glazing with mullions, dark
   piers, perforated light marquee face, blue theatre letters.
+
+Roof/fins round (2026-12-16, east/west ortho vs web reference):
+- CORRECTION: no sail fins exist. East/west elevations are flat
+  blank end walls to flat parapets; crown is a rectangular
+  penthouse spanning between wings west-of-centre topped by the
+  circular View revolving-restaurant drum with pale disc roof
+  (aerial reference). Fins removed, drum/penthouse modelled.
+- Wing roofs flat grey decks inside parapets, rows of small
+  HVAC units on east halves, bulkheads west, short mast clear
+  of drum. Wing top raised so drum roof = recorded 176.02 m.
+
+Ground-floor round (2026-12-16, fresh street-level reference):
+- Hotel entrance (45th): huge projecting BLACK box canopy sign,
+  red Marriott M + white "MARRIOTT [MARQUIS]", deep soffit with
+  warm recessed panels and rows of bulbs, round concrete columns,
+  conical concrete bollards, red "Hotel Entrance" totem, dark
+  glass ground floor, angled concrete supports. Not a script panel.
+- Doors: chrome-framed glass revolving doors + swing doors,
+  bright pink/red directory totem (lobby/theatre/View floors),
+  dark polished stone pavement, warm lobby glow.
+- Blade: red vertical, black cap with red M at top, white
+  "MARRIOTT MARQUIS / NEW YORK" reading top-to-bottom, white
+  circle P at bottom.
+- Marquis Theatre: huge white fascia "MARQUIS THEATRE" blue
+  letters, perforated soffit projecting far over sidewalk with
+  downlights, warm glass lobby, poster wall, planters; big LED
+  screen above fascia; blue letters also on grey perforated
+  panel higher up. No small bulb marquee in current form.
+- Podium front above ground: dark reflective glass band with
+  slim mullions, grey ribbed concrete, louvered panels.
+- Broadway corner: curved LED wrap over illuminated retail
+  storefronts at grade.
+
+Billboard-east round (2026-12-16, fresh east/corner reference):
+- East podium face is a curved arc (footprint bulge x-26.5 at
+  z-284) between SE diagonal and NE diagonal to 46th. A straight
+  billboard chord cuts through the arc: podium pokes through the
+  screen and occludes text. Wrap must follow the arc in segments.
+- Real wrap: one huge top LED screen, black frame band with
+  repeated small red-M "MARRIOTT MARQUIS" logos, row of smaller
+  LED screens below separated by black vertical seams, another
+  logo band, illuminated retail at grade. Screens flush, bright,
+  saturated, sharp corner seam. No white Marriott band (older
+  form); generic composed LED art only.
